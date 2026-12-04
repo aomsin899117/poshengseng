@@ -1,0 +1,47 @@
+import { createClient } from '@supabase/supabase-js';
+import { db } from './db';
+const url=import.meta.env.VITE_SUPABASE_URL, key=import.meta.env.VITE_SUPABASE_ANON_KEY;
+export const cloudReady=!!(url&&key&&!url.includes('YOUR_PROJECT')&&!key.includes('YOUR_'));
+export const supabase=cloudReady?createClient(url,key):null;
+export async function syncNow(){
+ if(!supabase||!navigator.onLine) return {ok:false,reason:'offline-or-not-configured'};
+ try{
+  const {data:{session}}=await supabase.auth.getSession();
+  if(!session) return {ok:false,reason:'กรุณาเข้าสู่ระบบร้านเดียวกันในทุกอุปกรณ์'};
+  // Bootstrap: fetch shared catalogue first. Only the first device uploads its local seed catalogue.
+  const {data:remoteBefore,error:pullError}=await supabase.from('products').select('*').order('code');
+  if(pullError) throw pullError;
+  if((remoteBefore||[]).length===0){
+   const local=await db.products.toArray();
+   if(local.length) await supabase.from('products').upsert(local.map(p=>({id:p.id,code:p.code,name:p.name,category:p.category,unit:p.unit,price:p.price,promo_min:p.promoMin,promo_price:p.promoPrice,note:p.note,data_status:p.dataStatus,active:p.active,updated_at:p.updatedAt})),{onConflict:'id'}).throwOnError();
+  } else {
+   for(const p of remoteBefore) await db.products.put({id:p.id,code:p.code,name:p.name,category:p.category,unit:p.unit,price:p.price,promoMin:p.promo_min,promoPrice:p.promo_price,note:p.note,dataStatus:p.data_status,active:p.active,updatedAt:p.updated_at});
+  }
+  const queue=await db.outbox.orderBy('createdAt').toArray();
+  let failed=0,pushed=0;
+  for(const item of queue){
+   try{
+    if(item.kind==='sale'){
+     const s=item.payload;
+     await supabase.from('sales').upsert({id:s.id,created_at:s.createdAt,items:s.items,total:s.total,paid:s.paid,change_amount:s.change},{onConflict:'id'}).throwOnError();
+     await db.sales.update(s.id,{synced:true});
+    }
+    if(item.kind==='product'){
+     const p=item.payload;
+     // ถ้าเครื่องอื่นแก้สินค้านี้ใหม่กว่า ให้ใช้ของใหม่กว่า (ไม่เขียนทับ)
+     const {data:cur}=await supabase.from('products').select('updated_at').eq('id',p.id).maybeSingle();
+     if(!cur||!cur.updated_at||new Date(p.updatedAt)>=new Date(cur.updated_at)){
+      await supabase.from('products').upsert({id:p.id,code:p.code,name:p.name,category:p.category,unit:p.unit,price:p.price,promo_min:p.promoMin,promo_price:p.promoPrice,note:p.note,data_status:p.dataStatus,active:p.active,updated_at:p.updatedAt},{onConflict:'id'}).throwOnError();
+     }
+    }
+    await db.outbox.delete(item.id);pushed++;
+   }catch(err){failed++;console.error('push failed',item.kind,err);}
+  }
+  const {data,error}=await supabase.from('products').select('*').order('code'); if(error) throw error;
+  for(const p of data||[]) await db.products.put({id:p.id,code:p.code,name:p.name,category:p.category,unit:p.unit,price:p.price,promoMin:p.promo_min,promoPrice:p.promo_price,note:p.note,dataStatus:p.data_status,active:p.active,updatedAt:p.updated_at});
+  const {data:cloudSales,error:salesError}=await supabase.from('sales').select('*').order('created_at',{ascending:false}).limit(200); if(salesError) throw salesError;
+  for(const s of cloudSales||[]) await db.sales.put({id:s.id,createdAt:s.created_at,items:s.items,total:Number(s.total),paid:Number(s.paid),change:Number(s.change_amount),synced:true});
+  return {ok:true,count:pushed,failed};
+ }catch(e){console.error('sync failed',e);return {ok:false,reason:e.message};}
+}
+export async function queueRecord(kind,payload){await db.outbox.add({kind,recordId:payload.id,payload,createdAt:new Date().toISOString()});}
