@@ -16,3 +16,15 @@ create policy "shared store users can update products" on public.products for up
 create policy "shared store users can read sales" on public.sales for select to authenticated using (true);
 create policy "shared store users can insert sales" on public.sales for insert to authenticated with check (true);
 create policy "shared store users can update sales" on public.sales for update to authenticated using (true) with check (true);
+
+-- ระบบลูกค้า
+create table if not exists public.customers (
+ id text primary key, name text not null, phone text default '', note text default '',
+ active boolean default true, updated_at timestamptz default now()
+);
+alter table public.sales add column if not exists customer_id text;
+alter table public.sales add column if not exists customer_name text;
+alter table public.customers enable row level security;
+create policy "shared store users can read customers" on public.customers for select to authenticated using (true);
+create policy "shared store users can insert customers" on public.customers for insert to authenticated with check (true);
+create policy "shared store users can update customers" on public.customers for update to authenticated using (true) with check (true);
