@@ -39,7 +39,7 @@ export async function syncNow(){
      const {data:cur,error:curError}=await supabase.from('customers').select('updated_at').eq('id',c.id).maybeSingle();
      if(curError) throw curError;
      if(!cur||!cur.updated_at||new Date(c.updatedAt)>=new Date(cur.updated_at)){
-      await supabase.from('customers').upsert({id:c.id,name:c.name,phone:c.phone,note:c.note,active:c.active,updated_at:c.updatedAt},{onConflict:'id'}).throwOnError();
+      await supabase.from('customers').upsert({id:c.id,name:c.name,phone:c.phone,note:c.note,active:c.active,updated_at:c.updatedAt,...(Array.isArray(c.favorites)?{favorites:c.favorites}:{})},{onConflict:'id'}).throwOnError();
      }
     }
     await db.outbox.delete(item.id);pushed++;
@@ -50,7 +50,7 @@ export async function syncNow(){
   const {data:cloudCustomers,error:customerError}=await supabase.from('customers').select('*').order('name'); if(customerError) throw customerError;
   // ไม่ทับรายชื่อที่แก้ในเครื่องแต่ยังส่งขึ้นไม่สำเร็จ
   const pending=new Set((await db.outbox.toArray()).filter(i=>i.kind==='customer').map(i=>i.recordId));
-  for(const c of cloudCustomers||[]) if(!pending.has(c.id)) await db.customers.put({id:c.id,name:c.name,phone:c.phone||'',note:c.note||'',active:c.active,updatedAt:c.updated_at});
+  for(const c of cloudCustomers||[]) if(!pending.has(c.id)) await db.customers.put({id:c.id,name:c.name,phone:c.phone||'',note:c.note||'',favorites:c.favorites||[],active:c.active,updatedAt:c.updated_at});
   const {data:cloudSales,error:salesError}=await supabase.from('sales').select('*').order('created_at',{ascending:false}).limit(200); if(salesError) throw salesError;
   for(const s of cloudSales||[]) await db.sales.put({id:s.id,createdAt:s.created_at,items:s.items,total:Number(s.total),paid:Number(s.paid),change:Number(s.change_amount),customerId:s.customer_id,customerName:s.customer_name,synced:true});
   return {ok:true,count:pushed,failed};

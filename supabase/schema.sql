@@ -22,6 +22,7 @@ create table if not exists public.customers (
  id text primary key, name text not null, phone text default '', note text default '',
  active boolean default true, updated_at timestamptz default now()
 );
+alter table public.customers add column if not exists favorites jsonb not null default '[]'::jsonb;
 alter table public.sales add column if not exists customer_id text;
 alter table public.sales add column if not exists customer_name text;
 alter table public.customers enable row level security;
