@@ -17,7 +17,7 @@ export function nextReset(now=new Date()){
 export function progressOf(sales,customerId,products,now=new Date()){
  const period=periodOf(now);
  let sum=0;
- for(const s of sales.filter(s=>s.customerId===customerId&&periodOf(s.createdAt)===period).sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt))){
+ for(const s of sales.filter(s=>s.customerId===customerId&&!s.voidedAt&&periodOf(s.createdAt)===period).sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt))){
   if(s.reward){sum=0;continue}
   sum+=eligibleAmount(s.items,products);
  }

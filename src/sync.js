@@ -23,7 +23,7 @@ export async function syncNow(){
    try{
     if(item.kind==='sale'){
      const s=item.payload;
-     await supabase.from('sales').upsert({id:s.id,created_at:s.createdAt,items:s.items,total:s.total,paid:s.paid,change_amount:s.change,customer_id:s.customerId||null,customer_name:s.customerName||null,reward:s.reward||null},{onConflict:'id'}).throwOnError();
+     await supabase.from('sales').upsert({id:s.id,created_at:s.createdAt,items:s.items,total:s.total,paid:s.paid,change_amount:s.change,customer_id:s.customerId||null,customer_name:s.customerName||null,reward:s.reward||null,...(s.voidedAt?{voided_at:s.voidedAt,void_reason:s.voidReason,voided_by:s.voidedBy}:{})},{onConflict:'id'}).throwOnError();
      await db.sales.update(s.id,{synced:true});
     }
     if(item.kind==='product'){
@@ -64,7 +64,8 @@ export async function syncNow(){
    const {data:page,error:memberError}=await supabase.from('sales').select('*').not('customer_id','is',null).order('created_at').range(from,from+999); if(memberError) throw memberError;
    memberSales.push(...(page||[])); if((page||[]).length<1000) break;
   }
-  for(const s of [...(cloudSales||[]),...memberSales]) await db.sales.put({id:s.id,createdAt:s.created_at,items:s.items,total:Number(s.total),paid:Number(s.paid),change:Number(s.change_amount),customerId:s.customer_id,customerName:s.customer_name,reward:s.reward,synced:true});
+  const unsent=new Set((await db.outbox.toArray()).filter(i=>i.kind==='sale').map(i=>i.recordId));
+  for(const s of [...(cloudSales||[]),...memberSales]) if(!unsent.has(s.id)) await db.sales.put({id:s.id,createdAt:s.created_at,items:s.items,total:Number(s.total),paid:Number(s.paid),change:Number(s.change_amount),customerId:s.customer_id,customerName:s.customer_name,reward:s.reward,voidedAt:s.voided_at,voidReason:s.void_reason,voidedBy:s.voided_by,synced:true});
   return {ok:true,count:pushed,failed};
  }catch(e){console.error('sync failed',e);return {ok:false,reason:e.message};}
 }

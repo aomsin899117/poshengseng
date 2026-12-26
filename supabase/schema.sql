@@ -26,6 +26,7 @@ alter table public.customers add column if not exists favorites jsonb not null d
 alter table public.sales add column if not exists customer_id text;
 alter table public.sales add column if not exists customer_name text;
 alter table public.sales add column if not exists reward jsonb;
+alter table public.sales add column if not exists voided_at timestamptz, add column if not exists void_reason text, add column if not exists voided_by text;
 alter table public.customers enable row level security;
 create policy "shared store users can read customers" on public.customers for select to authenticated using (true);
 create policy "shared store users can insert customers" on public.customers for insert to authenticated with check (true);
