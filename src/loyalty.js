@@ -1,6 +1,6 @@
 // แต้ม: 10 บาท = 1 แต้ม, 20 แต้ม = ส่วนลด 1 บาท; ครบ 200 แต้มแลกส่วนลดได้, ครบ 300 แต้มเลือกส่วนลดหรือของแถม แลกแล้วเริ่มนับใหม่
 // ยอดรีเซ็ตทุกไตรมาส (เวลาไทย) ยอดก่อนปี 2027 ยกไปรวมกับไตรมาสแรกของปี 2027
-export const BAHT_PER_POINT=10, POINTS_PER_BAHT=20, CASH_MIN=200, GIFT_MIN=300; // ขั้นต่ำเป็นแต้ม
+export const BAHT_PER_POINT=10, POINTS_PER_BAHT=20, CASH_MIN=200, GIFT_MIN=300, GIFT_VALUE=50; // ขั้นต่ำเป็นแต้ม
 export const pointsOf=amount=>Math.floor(amount/BAHT_PER_POINT+1e-9);
 const NO_POINTS=['บุหรี่']; // ยาสูบห้ามส่งเสริมการขาย
 export const eligibleAmount=(items,products)=>Math.round(items.reduce((s,x)=>{const cat=x.category??products.find(p=>p.id===x.id)?.category;return NO_POINTS.includes(cat)?s:s+x.price*x.qty},0)*100)/100;
