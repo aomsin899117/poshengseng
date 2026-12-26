@@ -23,7 +23,7 @@ export async function syncNow(){
    try{
     if(item.kind==='sale'){
      const s=item.payload;
-     await supabase.from('sales').upsert({id:s.id,created_at:s.createdAt,items:s.items,total:s.total,paid:s.paid,change_amount:s.change,customer_id:s.customerId||null,customer_name:s.customerName||null},{onConflict:'id'}).throwOnError();
+     await supabase.from('sales').upsert({id:s.id,created_at:s.createdAt,items:s.items,total:s.total,paid:s.paid,change_amount:s.change,customer_id:s.customerId||null,customer_name:s.customerName||null,reward:s.reward||null},{onConflict:'id'}).throwOnError();
      await db.sales.update(s.id,{synced:true});
     }
     if(item.kind==='product'){
@@ -58,7 +58,13 @@ export async function syncNow(){
   const pending=new Set((await db.outbox.toArray()).filter(i=>i.kind==='customer').map(i=>i.recordId));
   for(const c of cloudCustomers||[]) if(!pending.has(c.id)) await db.customers.put({id:c.id,name:c.name,phone:c.phone||'',note:c.note||'',favorites:c.favorites||[],active:c.active,updatedAt:c.updated_at});
   const {data:cloudSales,error:salesError}=await supabase.from('sales').select('*').order('created_at',{ascending:false}).limit(200); if(salesError) throw salesError;
-  for(const s of cloudSales||[]) await db.sales.put({id:s.id,createdAt:s.created_at,items:s.items,total:Number(s.total),paid:Number(s.paid),change:Number(s.change_amount),customerId:s.customer_id,customerName:s.customer_name,synced:true});
+  // ดึงบิลของลูกค้าทั้งหมด เพื่อให้ยอดสะสมตรงกันทุกเครื่อง
+  const memberSales=[];
+  for(let from=0;;from+=1000){
+   const {data:page,error:memberError}=await supabase.from('sales').select('*').not('customer_id','is',null).order('created_at').range(from,from+999); if(memberError) throw memberError;
+   memberSales.push(...(page||[])); if((page||[]).length<1000) break;
+  }
+  for(const s of [...(cloudSales||[]),...memberSales]) await db.sales.put({id:s.id,createdAt:s.created_at,items:s.items,total:Number(s.total),paid:Number(s.paid),change:Number(s.change_amount),customerId:s.customer_id,customerName:s.customer_name,reward:s.reward,synced:true});
   return {ok:true,count:pushed,failed};
  }catch(e){console.error('sync failed',e);return {ok:false,reason:e.message};}
 }
