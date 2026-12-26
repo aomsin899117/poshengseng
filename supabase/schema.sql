@@ -30,3 +30,27 @@ alter table public.customers enable row level security;
 create policy "shared store users can read customers" on public.customers for select to authenticated using (true);
 create policy "shared store users can insert customers" on public.customers for insert to authenticated with check (true);
 create policy "shared store users can update customers" on public.customers for update to authenticated using (true) with check (true);
+
+-- รหัสบัตรสมาชิก
+alter table public.customers add column if not exists qr_token uuid not null default gen_random_uuid() unique;
+
+-- เฉพาะพนักงานในรายชื่อจึงเข้าถึงข้อมูลร้านได้
+create schema if not exists private;
+revoke all on schema private from public, anon;
+create table if not exists private.staff (user_id uuid primary key references auth.users(id) on delete cascade, added_at timestamptz not null default now());
+alter table private.staff enable row level security;
+create or replace function private.is_staff() returns boolean language sql stable security definer set search_path = ''
+as $$ select exists (select 1 from private.staff where user_id = (select auth.uid())) $$;
+revoke all on function private.is_staff() from public, anon;
+grant usage on schema private to authenticated;
+grant execute on function private.is_staff() to authenticated;
+do $$
+declare p record;
+begin
+  for p in select tablename, policyname, cmd from pg_policies where schemaname='public' and tablename in ('products','sales','customers') loop
+    execute format('alter policy %I on public.%I %s %s', p.policyname, p.tablename,
+      case when p.cmd <> 'INSERT' then 'using ((select private.is_staff()))' else '' end,
+      case when p.cmd in ('INSERT','UPDATE') then 'with check ((select private.is_staff()))' else '' end);
+  end loop;
+end $$;
+-- เพิ่มพนักงาน: insert into private.staff select id from auth.users where email='อีเมลพนักงาน';
