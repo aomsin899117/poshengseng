@@ -47,6 +47,12 @@ export async function syncNow(){
   }
   const {data,error}=await supabase.from('products').select('*').order('code'); if(error) throw error;
   for(const p of data||[]) await db.products.put({id:p.id,code:p.code,name:p.name,category:p.category,unit:p.unit,price:p.price,promoMin:p.promo_min,promoPrice:p.promo_price,note:p.note,dataStatus:p.data_status,active:p.active,updatedAt:p.updated_at});
+  // ลบสินค้าในเครื่องที่ถูกลบจากฐานข้อมูลกลางแล้ว (ข้ามรายการที่ยังรอส่งขึ้น)
+  if(data?.length&&data.length<1000){
+   const keep=new Set(data.map(p=>p.id));
+   for(const i of await db.outbox.toArray()) if(i.kind==='product') keep.add(i.recordId);
+   for(const p of await db.products.toArray()) if(!keep.has(p.id)) await db.products.delete(p.id);
+  }
   const {data:cloudCustomers,error:customerError}=await supabase.from('customers').select('*').order('name'); if(customerError) throw customerError;
   // ไม่ทับรายชื่อที่แก้ในเครื่องแต่ยังส่งขึ้นไม่สำเร็จ
   const pending=new Set((await db.outbox.toArray()).filter(i=>i.kind==='customer').map(i=>i.recordId));
