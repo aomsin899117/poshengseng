@@ -29,12 +29,12 @@ export function MemberCard({customer,onClose}){
   {!customer.qrToken?<p className="loginhint">ยังออกบัตรไม่ได้ ให้ต่อเน็ต เข้าสู่ระบบ แล้วกดซิงก์ 1 ครั้ง</p>:image?<><img className="cardimg" src={image} alt={`บัตรสมาชิกของ ${customer.name}`}/><button className="checkout confirm" onClick={save}><Download size={18}/>&nbsp;ส่ง / บันทึกรูปบัตร</button></>:<p className="loginhint">กำลังสร้างบัตร…</p>}
   {error&&<p className="error">{error}</p>}</div></div>
 }
-const cameraError=e=>{const t=String(e?.name||'')+' '+String(e?.message||e);
+export const cameraError=(e,fallback='ให้ค้นหาชื่อลูกค้าแทน')=>{const t=String(e?.name||'')+' '+String(e?.message||e);
  if(!window.isSecureContext)return 'ต้องเปิดเว็บผ่าน https จึงจะใช้กล้องได้';
  if(/NotAllowed|Permission/i.test(t))return 'ยังไม่ได้อนุญาตให้ใช้กล้อง ให้อนุญาตในการตั้งค่าเบราว์เซอร์ แล้วลองใหม่';
  if(/NotFound|Overconstrained/i.test(t))return 'ไม่พบกล้องในเครื่องนี้';
  if(/NotReadable|in use/i.test(t))return 'กล้องถูกใช้อยู่โดยแอปอื่น ปิดแอปนั้นแล้วลองใหม่';
- return 'เปิดกล้องไม่สำเร็จ ให้ค้นหาชื่อลูกค้าแทน';};
+ return 'เปิดกล้องไม่สำเร็จ '+fallback;};
 // onToken คืนข้อความเมื่อบัตรใช้ไม่ได้ หรือคืนค่าว่างเมื่อสำเร็จ
 export function Scanner({onToken,onClose}){
  const[message,setMessage]=useState('กำลังเปิดกล้อง…'),handler=useRef(onToken);handler.current=onToken;

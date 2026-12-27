@@ -55,3 +55,6 @@ begin
   end loop;
 end $$;
 -- เพิ่มพนักงาน: insert into private.staff select id from auth.users where email='อีเมลพนักงาน';
+
+-- บาร์โค้ดสินค้า
+alter table public.products add column if not exists barcode text;
