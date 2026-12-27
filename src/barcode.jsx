@@ -1,6 +1,6 @@
 // สแกนบาร์โค้ดสินค้าด้วยกล้อง (เปิดค้างไว้ ยิงต่อเนื่องได้)
-import React,{useEffect,useRef} from 'react';
-import{X}from'lucide-react';
+import React,{useEffect,useRef,useState} from 'react';
+import{X,Check,AlertTriangle}from'lucide-react';
 import{cameraError}from'./member';
 import{useCamera}from'./camera';
 
@@ -10,12 +10,15 @@ export const normalizeBarcode=text=>{const t=String(text||'').trim();return /^0\
 let audio;
 // ต้องเรียกจากการกดปุ่ม ไม่งั้น iPhone จะไม่ยอมให้มีเสียง
 export const primeBeep=()=>{try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio.resume()}catch{}};
-const beep=()=>{try{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=1100;g.gain.value=.15;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.09)}catch{}};
+const tone=(freq,at,len)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+at;o.type='square';o.frequency.value=freq;g.gain.value=.4;o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+len)};
+// สำเร็จ = ติ๊ดสูงสั้น, มีปัญหา = ตื๊ดต่ำสองครั้ง
+const beep=ok=>{try{if(ok)tone(1760,0,.16);else{tone(330,0,.18);tone(330,.25,.18)}}catch{}};
 
 // onCode คืนข้อความที่จะแสดงใต้กล้อง
 // hold = รหัสที่เพิ่งจัดการไป ยังไม่นับซ้ำจนกว่าจะเอาออกจากกล้อง
 export function BarcodeScanner({onCode,onClose,summary,hold=''}){
- const frame=useRef(null),seen=useRef({code:hold,at:0});
+ const frame=useRef(null),seen=useRef({code:hold,at:0}),[flash,setFlash]=useState(null);
+ useEffect(()=>{if(!flash)return;const t=setTimeout(()=>setFlash(null),1100);return()=>clearTimeout(t)},[flash]);
  // ตัวอ่านใช้ความละเอียดเท่าขนาดกล่องบนจอ จึงวาดกล่องใหญ่ 2 เท่าแล้วย่อลง ให้อ่านแถบเล็กได้
  useEffect(()=>{const view=frame.current.firstChild,fit=new ResizeObserver(()=>{if(frame.current)frame.current.style.height=view.offsetHeight/2+'px'});fit.observe(view);return()=>fit.disconnect()},[]);
  const{message,setMessage,switchLens}=useCamera({
@@ -29,7 +32,9 @@ export function BarcodeScanner({onCode,onClose,summary,hold=''}){
    seen.current={code,at:now};
    // ถือของค้างหน้ากล้องจะนับครั้งเดียว เอาออกแล้วยิงใหม่จึงนับเพิ่ม
    if(held)return;
-   beep();navigator.vibrate?.(60);setMessage(onCode(code));
+   const result=onCode(code),ok=!result.includes('ยังไม่มีราคา');
+   beep(ok);navigator.vibrate?.(ok?180:[120,80,120]);setMessage(result);
+   if(result)setFlash({ok,text:result,id:now});
   }});
- return <div className="overlay" onClick={onClose}><div className="modal" onClick={e=>e.stopPropagation()}><div className="modalhead"><h2>ยิงบาร์โค้ดสินค้า</h2><button className="iconbtn" aria-label="ปิดกล้อง" onClick={onClose}><X size={18}/></button></div><div className="barview" ref={frame}><div id="qrview"/></div><p className="scanmsg" role="status">{message}</p>{switchLens&&<button className="secondary" onClick={switchLens}>สลับเลนส์</button>}<button className="checkout" onClick={onClose}>เสร็จ · {summary}</button></div></div>
+ return <div className="overlay" onClick={onClose}><div className="modal" onClick={e=>e.stopPropagation()}><div className="modalhead"><h2>ยิงบาร์โค้ดสินค้า</h2><button className="iconbtn" aria-label="ปิดกล้อง" onClick={onClose}><X size={18}/></button></div><div className="barview" ref={frame}><div id="qrview"/>{flash&&<div key={flash.id} className={`scanflash ${flash.ok?'':'bad'}`} aria-hidden="true">{flash.ok?<Check size={64} strokeWidth={3.5}/>:<AlertTriangle size={56}/>}<b>{flash.text}</b></div>}</div><p className="scanmsg" role="status">{message}</p>{switchLens&&<button className="secondary" onClick={switchLens}>สลับเลนส์</button>}<button className="checkout" onClick={onClose}>เสร็จ · {summary}</button></div></div>
 }
