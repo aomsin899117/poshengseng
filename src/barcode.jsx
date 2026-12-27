@@ -14,6 +14,9 @@ const tone=(freq,at,len)=>{const o=audio.createOscillator(),g=audio.createGain()
 // สำเร็จ = ติ๊ดสูงสั้น, มีปัญหา = ตื๊ดต่ำสองครั้ง
 const beep=ok=>{try{if(ok)tone(1760,0,.16);else{tone(330,0,.18);tone(330,.25,.18)}}catch{}};
 
+// เสียงเตือนออเดอร์ใหม่
+export const alertBeep=()=>{try{tone(1320,0,.18);tone(1760,.22,.18);tone(1320,.55,.18);tone(1760,.77,.25)}catch{}};
+
 // onCode คืนข้อความที่จะแสดงใต้กล้อง
 // hold = รหัสที่เพิ่งจัดการไป ยังไม่นับซ้ำจนกว่าจะเอาออกจากกล้อง
 export function BarcodeScanner({onCode,onClose,summary,hold=''}){

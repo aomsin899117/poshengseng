@@ -50,3 +50,9 @@ footer{display:none}
 @media(max-width:900px){.hero .barbtn{display:none}
 .scanfab{display:flex;flex-direction:column;align-items:center;justify-content:center;position:fixed;right:14px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:8;width:70px;height:70px;border-radius:50%;border:3px solid #fff;background:#14563f;color:#fff;font:inherit;font-size:12px;font-weight:700;line-height:1.1;box-shadow:0 8px 22px #0b2e2166;cursor:pointer}.scanfab:active{transform:scale(.94)}
 .floatbar{right:94px}.catalog{padding-bottom:90px}}
+.tabs button{position:relative}.tabbadge{position:absolute;top:6px;left:calc(50% + 6px);min-width:19px;height:19px;border-radius:10px;background:#c43d2f;color:#fff;font-size:11px;font-weight:700;font-style:normal;display:grid;place-items:center;padding:0 5px}
+.sharelink{margin:0 0 12px;background:#fff;border:1px solid #eee6d6;border-radius:12px;padding:10px 12px}.sharelink summary{cursor:pointer;font-weight:700}.sharelink p{word-break:break-all}.sharelink img{display:block;width:220px;max-width:100%;margin:10px auto 0}
+.orderlist{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}.ordercard{background:#fff;border:1px solid #eee6d6;border-radius:14px;padding:12px}.ordercard.new{border:2px solid #e0a11b;background:#fffaf0}.ordercard.ready{border-color:#8ccaa0;background:#f0f9f2}
+.orderhead,.ordercard li,.ordersum{display:flex;justify-content:space-between;gap:8px}.ordercard small{display:block;margin-top:4px;color:#5f6e66}.ordercard ul{list-style:none;margin:10px 0;padding:8px 0;border-top:1px solid #eee;border-bottom:1px solid #eee}.ordercard li{padding:3px 0;font-size:14px}.ordersum b{font-size:20px}
+.orderbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+@media(max-width:900px){.tabs{grid-template-columns:repeat(5,1fr)}}
