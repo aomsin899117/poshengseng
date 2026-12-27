@@ -1,6 +1,7 @@
 // บัตรสมาชิก QR และตัวสแกน (สำหรับพนักงานใน POS)
 import React,{useEffect,useRef,useState} from 'react';
 import{X,Download}from'lucide-react';
+import{useCamera}from'./camera';
 export const memberId=token=>'HS-'+String(token).replace(/-/g,'').slice(0,8).toUpperCase();
 // QR เก็บเฉพาะรหัสสุ่ม ไม่มีชื่อ เบอร์ หรือยอดสะสม
 const PREFIX='HSM:';
@@ -37,23 +38,14 @@ export const cameraError=(e,fallback='ให้ค้นหาชื่อลู
  return 'เปิดกล้องไม่สำเร็จ '+fallback;};
 // onToken คืนข้อความเมื่อบัตรใช้ไม่ได้ หรือคืนค่าว่างเมื่อสำเร็จ
 export function Scanner({onToken,onClose}){
- const[message,setMessage]=useState('กำลังเปิดกล้อง…'),handler=useRef(onToken);handler.current=onToken;
- useEffect(()=>{
-  let scanner,closed=false,busy=false;
-  const stop=async()=>{const s=scanner;scanner=null;if(!s)return;try{await s.stop();s.clear()}catch{}};
-  const started=(async()=>{
-   const{Html5Qrcode}=await import('html5-qrcode');
-   if(closed)return;
-   const s=new Html5Qrcode('qrview',{verbose:false});
-   await s.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>{const n=Math.floor(Math.min(w,h)*0.7);return{width:n,height:n}}},async text=>{
-    if(busy||closed)return;busy=true;
-    const token=parseCard(text),problem=token?await handler.current(token):'QR นี้ไม่ใช่บัตรสมาชิกเฮงเซ้ง';
-    if(problem){setMessage(problem);setTimeout(()=>{busy=false},1500)}else{closed=true;await stop();onClose()}
-   },()=>{});
-   scanner=s;
-   if(closed)await stop();else setMessage('วางบัตร QR ให้อยู่ในกรอบ');
-  })().catch(e=>{console.error('camera',e);if(!closed)setMessage(cameraError(e))});
-  return()=>{closed=true;started.then(stop)};
- },[]);
- return <div className="overlay" onClick={onClose}><div className="modal" onClick={e=>e.stopPropagation()}><div className="modalhead"><h2>สแกนบัตรสมาชิก</h2><button className="iconbtn" aria-label="ปิดกล้อง" onClick={onClose}><X size={18}/></button></div><div id="qrview"/><p className="loginhint" role="status">{message}</p></div></div>
+ const busy=useRef(false);
+ const{message,setMessage,switchLens}=useCamera({
+  config:{fps:10,qrbox:(w,h)=>{const n=Math.floor(Math.min(w,h)*0.7);return{width:n,height:n}}},
+  ready:'วางบัตร QR ให้อยู่ในกรอบ',onError:cameraError,
+  onText:async(text,stop)=>{
+   if(busy.current)return;busy.current=true;
+   const token=parseCard(text),problem=token?await onToken(token):'QR นี้ไม่ใช่บัตรสมาชิกเฮงเซ้ง';
+   if(problem){setMessage(problem);setTimeout(()=>{busy.current=false},1500)}else{await stop();onClose()}
+  }});
+ return <div className="overlay" onClick={onClose}><div className="modal" onClick={e=>e.stopPropagation()}><div className="modalhead"><h2>สแกนบัตรสมาชิก</h2><button className="iconbtn" aria-label="ปิดกล้อง" onClick={onClose}><X size={18}/></button></div><div id="qrview"/><p className="loginhint" role="status">{message}</p>{switchLens&&<button className="secondary" onClick={switchLens}>สลับเลนส์</button>}</div></div>
 }
