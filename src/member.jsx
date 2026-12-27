@@ -35,7 +35,7 @@ export const cameraError=(e,fallback='ให้ค้นหาชื่อลู
  if(/NotAllowed|Permission/i.test(t))return 'ยังไม่ได้อนุญาตให้ใช้กล้อง ให้อนุญาตในการตั้งค่าเบราว์เซอร์ แล้วลองใหม่';
  if(/NotFound|Overconstrained/i.test(t))return 'ไม่พบกล้องในเครื่องนี้';
  if(/NotReadable|in use/i.test(t))return 'กล้องถูกใช้อยู่โดยแอปอื่น ปิดแอปนั้นแล้วลองใหม่';
- return 'เปิดกล้องไม่สำเร็จ '+fallback;};
+ return 'เปิดกล้องไม่สำเร็จ '+fallback+` (${t.trim().slice(0,90)})`;};
 // onToken คืนข้อความเมื่อบัตรใช้ไม่ได้ หรือคืนค่าว่างเมื่อสำเร็จ
 export function Scanner({onToken,onClose}){
  const busy=useRef(false);

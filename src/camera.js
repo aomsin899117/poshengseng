@@ -19,25 +19,33 @@ export function useCamera({options,config,onText,onError,ready}){
   const started=(async()=>{
    await released;
    const lib=await import('html5-qrcode'),{Html5Qrcode}=lib;
-   const open=async id=>{
-    if(closed)return;
+   const open=async(source,size)=>{
     const s=new Html5Qrcode('qrview',{verbose:false,...latest.current.options?.(lib)});
-    const source=id?{deviceId:{exact:id}}:{facingMode:'environment'};
-    await s.start(source,{...latest.current.config,videoConstraints:{...source,width:{ideal:1280},height:{ideal:720}}},text=>{if(!closed)latest.current.onText(text,stop)},()=>{});
+    const config=size?{...latest.current.config,videoConstraints:{...source,width:{ideal:1280},height:{ideal:720}}}:latest.current.config;
+    await s.start(source,config,text=>{if(!closed)latest.current.onText(text,stop)},()=>{});
     scanner=s;
    };
-   try{await open(pick)}catch(e){if(!pick)throw e;save('');await open('')}
+   // ลองเลนส์ที่เลือกไว้ก่อน ถ้าไม่ได้ให้เปิดกล้องหลังแบบธรรมดา
+   const env={facingMode:'environment'},tries=[...(pick?[[{deviceId:{exact:pick}},true]]:[]),[env,true],[env,false]];
+   for(let i=0;i<tries.length;i++){
+    if(closed)return;
+    try{await open(...tries[i]);break}
+    catch(e){
+     if(i===tries.length-1||/NotAllowed|Permission/i.test(String(e?.name||'')+String(e?.message||e)))throw e;
+     if(pick&&i===0)save('');
+     await new Promise(r=>setTimeout(r,500));
+    }
+   }
    if(closed)return stop();
    const running=()=>{try{return scanner.getRunningTrackSettings().deviceId}catch{return ''}};
+   // เรียก enumerateDevices ตรง ๆ เพื่อไม่เปิดกล้องซ้อนอีกตัว
    let back=[];try{back=backCameras((await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput').map(d=>({id:d.deviceId,label:d.label})))}catch{}
-   if(!pick&&back.length&&running()&&running()!==back[0].id){await stop();try{await open(back[0].id)}catch{await open('')}}
-   if(closed)return stop();
    current.current=running()||pick;
    // เครื่องที่สั่งซูมได้ ให้เริ่มที่ 1x
    try{const z=scanner.getRunningTrackCapabilities().zoom;if(z)await scanner.applyVideoConstraints({advanced:[{zoom:Math.min(z.max,Math.max(z.min,1))}]})}catch{}
    setLenses(back);setMessage(latest.current.ready);
   })().catch(e=>{console.error('camera',e);if(!closed)setMessage(latest.current.onError(e))});
-  return()=>{closed=true;released=started.then(stop)};
+  return()=>{closed=true;released=started.then(stop).then(()=>new Promise(r=>setTimeout(r,300)))};
  },[pick]);
  const switchLens=()=>{const i=lenses.findIndex(c=>c.id===current.current),next=lenses[(i+1)%lenses.length].id;save(next);setMessage('กำลังสลับเลนส์…');setPick(next)};
  return{message,setMessage,switchLens:lenses.length>1?switchLens:null};
