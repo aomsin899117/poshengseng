@@ -12,7 +12,7 @@ async function drawCard(customer){
  const qr=document.createElement('canvas');await QR.toCanvas(qr,PREFIX+customer.qrToken,{width:520,margin:2,errorCorrectionLevel:'M'});
  const c=document.createElement('canvas');c.width=600;c.height=840;const g=c.getContext('2d');
  g.fillStyle='#ffffff';g.fillRect(0,0,600,840);g.fillStyle='#14563f';g.fillRect(0,0,600,130);
- g.textAlign='center';g.fillStyle='#ffffff';g.font='700 44px sans-serif';g.fillText('สมาชิกเฮงเซ้ง',300,82);
+ g.textAlign='center';g.fillStyle='#ffffff';g.font='700 44px sans-serif';g.fillText('สมาชิกเฮงเส็ง',300,82);
  g.drawImage(qr,40,150,520,520);
  g.fillStyle='#1f2a24';g.font='700 40px sans-serif';g.fillText(customer.name,300,730,540);
  g.fillStyle='#77857d';g.font='28px monospace';g.fillText(memberId(customer.qrToken),300,785);
@@ -44,7 +44,7 @@ export function Scanner({onToken,onClose}){
   ready:'วางบัตร QR ให้อยู่ในกรอบ',onError:cameraError,
   onText:async(text,stop)=>{
    if(busy.current)return;busy.current=true;
-   const token=parseCard(text),problem=token?await onToken(token):'QR นี้ไม่ใช่บัตรสมาชิกเฮงเซ้ง';
+   const token=parseCard(text),problem=token?await onToken(token):'QR นี้ไม่ใช่บัตรสมาชิกเฮงเส็ง';
    if(problem){setMessage(problem);setTimeout(()=>{busy.current=false},1500)}else{await stop();onClose()}
   }});
  return <div className="overlay" onClick={onClose}><div className="modal" onClick={e=>e.stopPropagation()}><div className="modalhead"><h2>สแกนบัตรสมาชิก</h2><button className="iconbtn" aria-label="ปิดกล้อง" onClick={onClose}><X size={18}/></button></div><div id="qrview"/><p className="loginhint" role="status">{message}</p>{switchLens&&<button className="secondary" onClick={switchLens}>สลับเลนส์</button>}</div></div>

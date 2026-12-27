@@ -41,7 +41,7 @@ function Shop(){
  };
  const active=orders.filter(o=>!['done','rejected'].includes(o.status)||Date.now()-new Date(o.pickup_at)<2*86400000);
  return <div className="shop">
-  <header><h1>ร้านเฮงเซ้ง</h1><p>สั่งของล่วงหน้า มารับและจ่ายเงินที่ร้าน</p><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ค้นหาสินค้า" aria-label="ค้นหาสินค้า"/></header>
+  <header><h1>ร้านเฮงเส็ง</h1><p>สั่งของล่วงหน้า มารับและจ่ายเงินที่ร้าน</p><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ค้นหาสินค้า" aria-label="ค้นหาสินค้า"/></header>
   {done&&<div className="card ok"><b>ส่งออเดอร์ #{done.no} แล้ว</b><p>รอร้านยืนยันก่อนมารับ ดูสถานะได้ที่หน้านี้</p><button onClick={()=>setDone(null)}>ปิด</button></div>}
   {active.length>0&&<section className="mine"><h2>ออเดอร์ของฉัน</h2>{active.map(o=><details key={o.token} className={`card ${o.status}`}><summary><b>#{o.order_no} · {STATUS[o.status]}</b><small>มารับ {when(o.pickup_at)} · ฿{money(o.total)}</small>{o.reason&&<small>เหตุผล: {o.reason}</small>}</summary>{o.items.map(x=><div className="line" key={x.id}><span>{x.name} × {x.qty} {x.unit}</span><span>฿{money(x.price*x.qty)}</span></div>)}</details>)}</section>}
   {failed?<div className="card"><p>{failed}</p><button onClick={catalog}>ลองใหม่</button></div>:!items?<p className="hint">กำลังโหลดสินค้า…</p>:<>
