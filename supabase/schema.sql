@@ -62,3 +62,12 @@ alter table public.products add column if not exists barcode text;
 -- ต้นทุนสินค้า (พนักงานเท่านั้นที่เห็น)
 alter table public.products add column if not exists cost numeric check (cost >= 0);
 alter table public.products add column if not exists pack_size numeric check (pack_size > 0);
+
+-- สินค้าขายดี (ดู migration add_product_popularity)
+create or replace function public.product_popularity() returns table (id text, bills bigint)
+language sql stable security invoker set search_path = '' as $$
+  select item->>'id', count(distinct s.id) from public.sales s cross join lateral jsonb_array_elements(s.items) item
+  where s.voided_at is null and s.created_at >= greatest(now() - interval '30 days', timestamptz '2026-12-28 00:00+07') group by 1
+$$;
+revoke all on function public.product_popularity() from public, anon;
+grant execute on function public.product_popularity() to authenticated;
