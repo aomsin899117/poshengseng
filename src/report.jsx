@@ -3,6 +3,7 @@ import React,{useEffect,useMemo,useState} from 'react';
 import{X,Search}from'lucide-react';
 import{db}from'./db';
 import{supabase}from'./sync';
+import{retailCosts,packOf}from'./cost';
 
 export const WAGE_PER_DAY=1500; // ค่าแรงต่อวัน
 export const FUEL_RATE=0.03;    // ค่าน้ำมัน คิดเพิ่มจากต้นทุนสินค้า
@@ -83,14 +84,18 @@ export function CostEditor({products,onSave,onClose}){
  const[draft,setDraft]=useState({}),[query,setQuery]=useState(''),[onlyMissing,setOnlyMissing]=useState(false),[busy,setBusy]=useState(false);
  const named=products.filter(p=>p.name&&p.active!==false);
  const shown=named.filter(p=>(!onlyMissing||!hasCost(p.cost))&&`${p.code} ${p.name} ${p.category}`.toLowerCase().includes(query.trim().toLowerCase()));
- const value=p=>draft[p.id]??(hasCost(p.cost)?String(p.cost):'');
- const changed=named.filter(p=>draft[p.id]!==undefined&&draft[p.id]!==(hasCost(p.cost)?String(p.cost):''));
+ const saved=p=>hasCost(p.cost)?String(p.cost):'';
+ // ต้นทุนปลีกที่คำนวณจากแบบส่ง: ถ้าเพิ่งแก้แบบส่งจะคำนวณใหม่ ถ้าไม่ได้แก้จะเติมเฉพาะที่ยังว่าง
+ const auto=useMemo(()=>{const map=new Map();for(const b of named){if(!packOf(b))continue;const edited=draft[b.id]!==undefined&&draft[b.id]!==saved(b);for(const[id,x]of retailCosts(b,named,edited?draft[b.id]:b.cost)){const p=named.find(p=>p.id===id);if(edited||!hasCost(p.cost))map.set(id,x)}}return map},[products,draft]);
+ const value=p=>draft[p.id]??(auto.has(p.id)?String(auto.get(p.id).cost):saved(p));
+ const changed=named.filter(p=>value(p)!==saved(p));
  const close=()=>{if(!changed.length||window.confirm('ยังไม่ได้บันทึก ปิดเลยไหม?'))onClose()};
- const save=async()=>{setBusy(true);await onSave(changed.map(p=>({...p,cost:draft[p.id]===''?null:Math.max(0,Number(draft[p.id]))})));setBusy(false)};
+ const save=async()=>{setBusy(true);await onSave(changed.map(p=>({...p,cost:value(p)===''?null:Math.max(0,Number(value(p)))})));setBusy(false)};
  return <div className="overlay"><div className="modal costmodal"><div className="modalhead"><h2>กรอกต้นทุนต่อหน่วย</h2><button className="iconbtn" aria-label="ปิด" onClick={close}><X size={18}/></button></div>
   <div className="search"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ค้นหาชื่อ รหัส หรือหมวด"/></div>
+  <p className="loginhint">แบบส่ง ใส่จำนวนหน่วยย่อยในวงเล็บที่ช่องหน่วย เช่น กระสอบ (48) แล้วต้นทุนปลีกจะคำนวณให้</p>
   <label className="onlymissing"><input type="checkbox" checked={onlyMissing} onChange={e=>setOnlyMissing(e.target.checked)}/> เฉพาะที่ยังไม่มีต้นทุน ({named.filter(p=>!hasCost(p.cost)).length})</label>
-  <div className="costlist">{shown.map(p=>{const v=value(p),profit=v!==''&&p.price!=null?p.price-Number(v)*(1+FUEL_RATE):null;return <label className="costrow" key={p.id}><span><b>{p.name}</b><small>{p.code} · {p.unit} · ขาย ฿{p.price==null?'-':money(p.price)}</small>{profit!==null&&<small className={profit<0?'loss':'gain'}>เหลือหน่วยละ ฿{money(profit)}</small>}</span><input type="number" inputMode="decimal" min="0" step="any" aria-label={`ต้นทุน ${p.name}`} value={v} onChange={e=>setDraft(d=>({...d,[p.id]:e.target.value}))} placeholder="ต้นทุน"/></label>})}</div>
+  <div className="costlist">{shown.map(p=>{const v=value(p),profit=v!==''&&p.price!=null?p.price-Number(v)*(1+FUEL_RATE):null;return <label className="costrow" key={p.id}><span><b>{p.name}</b><small>{p.code} · {p.unit} · ขาย ฿{p.price==null?'-':money(p.price)}</small>{draft[p.id]===undefined&&auto.has(p.id)&&<small className="gain">คิดจาก {auto.get(p.id).from.unit}</small>}{profit!==null&&<small className={profit<0?'loss':'gain'}>เหลือหน่วยละ ฿{money(profit)}</small>}</span><input type="number" inputMode="decimal" min="0" step="any" aria-label={`ต้นทุน ${p.name}`} value={v} onChange={e=>setDraft(d=>({...d,[p.id]:e.target.value}))} placeholder="ต้นทุน"/></label>})}</div>
   <button className="checkout" disabled={!changed.length||busy} onClick={save}>{changed.length?`บันทึก ${changed.length} รายการ`:'บันทึก'}</button>
  </div></div>
 }
