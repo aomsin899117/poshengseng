@@ -1,8 +1,9 @@
-// ซื้อเป็นจำนวนเงิน: แปลงเงินเป็นน้ำหนัก/ความยาว
+// ซื้อเป็นจำนวนเงิน: แปลงเงินเป็นน้ำหนัก (ข้าว)
 import React,{useState} from 'react';
 import{X}from'lucide-react';
 
-export const byWeight=p=>/กก|กรัม|โล|เมตร/.test(p.unit||'');
+// ร้านชั่งขายเฉพาะข้าว
+export const byWeight=p=>p.category==='ข้าวสาร'&&/^กก/.test((p.unit||'').trim());
 export const lineAmount=x=>Math.round(x.price*x.qty*100)/100;
 export const sumAmount=items=>Math.round(items.reduce((s,x)=>s+lineAmount(x),0)*100)/100;
 export const qtyText=q=>String(Number(Number(q).toFixed(2)));
