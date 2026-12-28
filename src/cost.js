@@ -2,7 +2,9 @@
 // สินค้าส่ง = แถวที่มีตัวเลขในวงเล็บ (ที่หน่วยหรือชื่อ) เช่น หน่วย "กระสอบ (48)" = 1 กระสอบมี 48 กก.
 // สินค้าปลีก = แถวชื่อเดียวกัน หมวดเดียวกัน ที่ไม่มีวงเล็บตัวเลข
 const PACK=/\(\s*(\d+(?:\.\d+)?)\s*([^)]*)\)/;
-export const packOf=p=>{const m=PACK.exec(p.unit||'')||PACK.exec(p.name||'');return m&&Number(m[1])>0?{size:Number(m[1]),text:m[2]}:null};
+// ช่อง "จำนวนหน่วยย่อย" (packSize) มาก่อน วงเล็บแบบเดิมยังใช้ได้
+export const stripPack=t=>String(t||'').replace(new RegExp(PACK.source,'g'),'').trim();
+export const packOf=p=>{if(Number(p.packSize)>0)return{size:Number(p.packSize),text:''};const m=PACK.exec(p.unit||'')||PACK.exec(p.name||'');return m&&Number(m[1])>0?{size:Number(m[1]),text:m[2]}:null};
 const baseName=p=>String(p.name||'').replace(new RegExp(PACK.source,'g'),'').replace(/\s+/g,' ').trim().replace(/\s(โหล|ลัง|กระสอบ)$/,'');
 const unitOf=p=>String(p.unit||'').replace(new RegExp(PACK.source,'g'),'').trim();
 const isKg=u=>/^(กก|กิโล)/.test(u),isHalf=u=>/^ครึ่ง/.test(u);

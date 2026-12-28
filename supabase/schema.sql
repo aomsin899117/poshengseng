@@ -61,3 +61,4 @@ alter table public.products add column if not exists barcode text;
 
 -- ต้นทุนสินค้า (พนักงานเท่านั้นที่เห็น)
 alter table public.products add column if not exists cost numeric check (cost >= 0);
+alter table public.products add column if not exists pack_size numeric check (pack_size > 0);
