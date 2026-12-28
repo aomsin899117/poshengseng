@@ -1,0 +1,28 @@
+// ซื้อเป็นจำนวนเงิน: แปลงเงินเป็นน้ำหนัก/ความยาว
+import React,{useState} from 'react';
+import{X}from'lucide-react';
+
+export const byWeight=p=>/กก|กรัม|โล|เมตร/.test(p.unit||'');
+export const lineAmount=x=>Math.round(x.price*x.qty*100)/100;
+export const sumAmount=items=>Math.round(items.reduce((s,x)=>s+lineAmount(x),0)*100)/100;
+export const qtyText=q=>String(Number(Number(q).toFixed(2)));
+// ของที่ชั่งเป็นเศษ นับเป็น 1 ชิ้น
+export const pieceCount=items=>Math.round(items.reduce((n,x)=>n+(Math.abs(x.qty-Math.round(x.qty))<1e-4?x.qty:1),0));
+// ทศนิยม 6 ตำแหน่ง เพื่อให้ ราคา × จำนวน ปัดกลับได้ตรงกับเงินที่ลูกค้าบอก
+export const qtyFor=(amount,price)=>Math.round(amount/price*1e6)/1e6;
+
+const money=n=>Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+export function AmountModal({product,inCart,onAdd,onClose}){
+ const[text,setText]=useState(''),amount=Number(text),price=Number(product.price),ok=amount>0&&amount<=100000;
+ const qty=ok?qtyFor(amount,price):0;
+ return <div className="overlay" onClick={onClose}><form className="modal" onClick={e=>e.stopPropagation()} onSubmit={e=>{e.preventDefault();if(ok)onAdd(qty)}}>
+  <div className="modalhead"><h2>{product.name}</h2><button type="button" className="iconbtn" aria-label="ปิด" onClick={onClose}><X size={18}/></button></div>
+  <p className="loginhint">{product.unit}ละ ฿{money(price)}</p>
+  <label>ลูกค้าขอซื้อเป็นเงิน (บาท)<input className="amountinput" autoFocus type="number" inputMode="decimal" min="1" step="any" value={text} onChange={e=>setText(e.target.value)} placeholder="เช่น 600"/></label>
+  <div className="amountchips">{[20,50,100,200,500].map(n=><button type="button" key={n} onClick={()=>setText(String(n))}>{n}</button>)}</div>
+  <div className="amountresult" role="status">{ok?<>ชั่งให้ <b>{qtyText(qty)}</b> {product.unit}</>:'ใส่จำนวนเงินเพื่อคำนวณ'}</div>
+  {inCart>0&&<p className="loginhint">ในตะกร้ามีอยู่ {qtyText(inCart)} {product.unit} แล้ว จะบวกเพิ่มเข้าไป</p>}
+  <button className="checkout" disabled={!ok}>ใส่ตะกร้า{ok?` · ฿${money(amount)}`:''}</button>
+ </form></div>
+}
