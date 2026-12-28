@@ -16,17 +16,21 @@ const dayKey=t=>new Date(new Date(t).getTime()+7*3600000).toISOString().slice(0,
 const addDays=(key,n)=>new Date(Date.parse(key+'T00:00:00Z')+n*86400000).toISOString().slice(0,10);
 const dayName=key=>new Date(key+'T12:00:00+07:00').toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short',timeZone:'Asia/Bangkok'});
 
+// รวมสินค้าที่ยังไม่มีต้นทุนเป็นรายการละตัว
+const addMissing=(list,item)=>{const found=list.find(m=>m.id===item.id);if(found){found.qty+=item.qty;found.amount+=item.amount}else list.push({...item})};
+const mergeMissing=rows=>{const list=[];for(const d of rows)for(const m of d.missing)addMissing(list,m);return list.sort((a,b)=>b.amount-a.amount)};
+
 export function summarize(sales,products,today=dayKey(Date.now()),firstDay=''){
- const current=new Map(products.map(p=>[p.id,p.cost])),days=new Map();
+ const byId=new Map(products.map(p=>[p.id,p])),days=new Map();
  const valid=sales.filter(s=>!s.voidedAt);
  const first=[firstDay,...valid.map(s=>dayKey(s.createdAt))].filter(Boolean).sort()[0]||today;
  let start=addDays(today,-(DAYS-1));if(first>start)start=first;if(REPORT_START>start)start=REPORT_START;
  // ค่าแรงหักทุกวัน รวมวันที่ไม่มีบิล
- for(let k=today;k>=start;k=addDays(k,-1))days.set(k,{day:k,revenue:0,cost:0,bills:0,noCost:0});
+ for(let k=today;k>=start;k=addDays(k,-1))days.set(k,{day:k,revenue:0,cost:0,bills:0,noCost:0,missing:[]});
  for(const s of valid){
   const d=days.get(dayKey(s.createdAt));if(!d)continue;
   d.bills++;d.revenue+=Number(s.total)||0;
-  for(const x of s.items||[]){const c=hasCost(x.cost)?x.cost:current.get(x.id);if(hasCost(c))d.cost+=Number(c)*x.qty;else d.noCost+=x.price*x.qty}
+  for(const x of s.items||[]){const p=byId.get(x.id),c=hasCost(x.cost)?x.cost:p?.cost;if(hasCost(c))d.cost+=Number(c)*x.qty;else{d.noCost+=x.price*x.qty;addMissing(d.missing,{id:x.id,code:p?.code??x.code,name:p?.name||x.name,unit:p?.unit??x.unit,qty:x.qty,amount:x.price*x.qty,gone:!p||p.active===false})}}
  }
  return[...days.values()].map(d=>{const fuel=d.cost*FUEL_RATE;return{...d,fuel,wage:WAGE_PER_DAY,net:d.revenue-d.cost-fuel-WAGE_PER_DAY}});
 }
@@ -55,33 +59,36 @@ async function loadSales(signedIn){
  return{sales:[...all.values()],cloud,firstDay};
 }
 
-const Breakdown=({d})=><dl>
+const qtyLabel=n=>Number(n).toLocaleString('th-TH',{maximumFractionDigits:2});
+const MissingList=({items,onFix})=><ul className="missinglist">{items.map(m=><li key={m.id}><button type="button" disabled={m.gone||!onFix} onClick={()=>onFix(m.code||m.name)}><span><b>{m.name}</b><small>{[m.code,m.unit,`ขายไป ${qtyLabel(m.qty)}`,`฿${money(m.amount)}`].filter(Boolean).join(' · ')}{m.gone?' · ลบจากรายการสินค้าแล้ว':''}</small></span>{!m.gone&&onFix&&<em>ใส่ต้นทุน</em>}</button></li>)}</ul>;
+
+const Breakdown=({d,onFix})=><><dl>
  <div><dt>ยอดขาย ({d.bills} บิล)</dt><dd>฿{money(d.revenue)}</dd></div>
  <div><dt>ต้นทุนสินค้า</dt><dd>−฿{money(d.cost)}</dd></div>
  <div><dt>ค่าน้ำมัน 3% ของต้นทุน</dt><dd>−฿{money(d.fuel)}</dd></div>
  <div><dt>ค่าแรง</dt><dd>−฿{money(d.wage)}</dd></div>
-</dl>;
+</dl>{d.missing?.length>0&&onFix&&<div className="costwarn">สินค้ายังไม่มีต้นทุน {d.missing.length} รายการ<MissingList items={mergeMissing([d])} onFix={onFix}/></div>}</>;
 const Net=({value})=><strong className={value<0?'loss':'gain'}>{value<0?'ขาดทุน −':'กำไร '}฿{money(Math.abs(value))}</strong>;
 
-export function DailySummary({signedIn,products,version}){
+export function DailySummary({signedIn,products,version,onFixCost}){
  const[data,setData]=useState(null);
  useEffect(()=>{let live=true;loadSales(signedIn).then(x=>{if(live)setData(x)});return()=>{live=false}},[signedIn,version]);
  const rows=useMemo(()=>data?summarize(data.sales,products,undefined,data.firstDay):[],[data,products]);
  if(!rows.length)return <p className="loginhint">กำลังคำนวณ…</p>;
- const today=rows[0],month=sum(rows.filter(d=>d.day.slice(0,7)===today.day.slice(0,7))),missing=sum(rows).noCost;
+ const today=rows[0],month=sum(rows.filter(d=>d.day.slice(0,7)===today.day.slice(0,7))),missing=mergeMissing(rows),missingTotal=sum(rows).noCost;
  return <div className="report">
   {!data.cloud&&<p className="costwarn">คิดจากบิลในเครื่องนี้เท่านั้น เข้าสู่ระบบและต่อเน็ตเพื่อรวมทุกเครื่อง</p>}
-  {missing>0&&<p className="costwarn">ยอดขาย ฿{money(missing)} ยังไม่มีต้นทุน กำไรจึงสูงเกินจริง ไปกรอกที่แท็บ สินค้า → กรอกต้นทุน</p>}
+  {missing.length>0&&<div className="costwarn"><b>สินค้า {missing.length} รายการ ยังไม่มีต้นทุน</b> (ยอดขาย ฿{money(missingTotal)}) กำไรจึงสูงเกินจริง แตะชื่อเพื่อใส่ต้นทุน<MissingList items={missing} onFix={onFixCost}/></div>}
   <div className="reportcard today"><h2>วันนี้ · {dayName(today.day)}</h2><Breakdown d={today}/><Net value={today.net}/></div>
   <div className="reportcard"><h2>รวมเดือนนี้</h2><Breakdown d={month}/><Net value={month.net}/></div>
   <h3>ย้อนหลัง (ไม่เกิน {DAYS} วัน)</h3><p className="loginhint">เริ่มนับตั้งแต่ {dayName(REPORT_START)}</p>
-  {rows.slice(1).map(d=><details className="reportday" key={d.day}><summary><span>{dayName(d.day)}</span><Net value={d.net}/></summary><Breakdown d={d}/></details>)}
+  {rows.slice(1).map(d=><details className="reportday" key={d.day}><summary><span>{dayName(d.day)}</span><Net value={d.net}/></summary><Breakdown d={d} onFix={onFixCost}/></details>)}
   {rows.length===1&&<p className="loginhint">ยังไม่มีข้อมูลวันก่อนหน้า</p>}
  </div>
 }
 
-export function CostEditor({products,onSave,onClose}){
- const[draft,setDraft]=useState({}),[packs,setPacks]=useState({}),[query,setQuery]=useState(''),[onlyMissing,setOnlyMissing]=useState(false),[busy,setBusy]=useState(false);
+export function CostEditor({products,onSave,onClose,initialQuery=''}){
+ const[draft,setDraft]=useState({}),[packs,setPacks]=useState({}),[query,setQuery]=useState(initialQuery),[onlyMissing,setOnlyMissing]=useState(false),[busy,setBusy]=useState(false);
  const named=products.filter(p=>p.name&&p.active!==false);
  const shown=named.filter(p=>(!onlyMissing||!hasCost(p.cost))&&`${p.code} ${p.name} ${p.category}`.toLowerCase().includes(query.trim().toLowerCase()));
  const saved=p=>hasCost(p.cost)?String(p.cost):'';

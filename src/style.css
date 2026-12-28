@@ -68,3 +68,5 @@ footer{display:none}
 .modal .costrow .packfield{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:12px;color:#5f6e66}.modal .costrow .packfield input{width:70px;height:34px;padding:0 8px}
 #printarea{display:none}@media print{body>*:not(#printarea){display:none!important}#printarea{display:block}#printarea img{width:48mm}}.printbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #14563f;border-radius:12px;background:#fff;color:#14563f;font:inherit;font-weight:700;padding:12px;cursor:pointer}
 .hottag{font-style:normal;font-weight:700;font-size:10px;color:#8a5a00;background:#ffe3a3;border-radius:6px;padding:1px 6px;margin-left:6px}
+
+.missinglist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.missinglist button{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;background:#fff;border:1px solid #ecd9a4;border-radius:10px;padding:8px 10px;color:inherit;font:inherit;opacity:1}.missinglist small{display:block;font-size:12px;color:#6d6656}.missinglist em{font-style:normal;font-weight:700;color:#14563f;white-space:nowrap}
