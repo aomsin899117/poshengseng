@@ -7,6 +7,7 @@ import{supabase}from'./sync';
 export const WAGE_PER_DAY=1500; // ค่าแรงต่อวัน
 export const FUEL_RATE=0.03;    // ค่าน้ำมัน คิดเพิ่มจากต้นทุนสินค้า
 const DAYS=30;
+export const REPORT_START='2026-12-28'; // วันเริ่มขายจริง บิลก่อนหน้านี้เป็นการทดลอง
 const money=n=>Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
 const hasCost=c=>c!==null&&c!==undefined&&c!=='';
 // วันตามเวลาไทย
@@ -18,7 +19,7 @@ export function summarize(sales,products,today=dayKey(Date.now()),firstDay=''){
  const current=new Map(products.map(p=>[p.id,p.cost])),days=new Map();
  const valid=sales.filter(s=>!s.voidedAt);
  const first=[firstDay,...valid.map(s=>dayKey(s.createdAt))].filter(Boolean).sort()[0]||today;
- let start=addDays(today,-(DAYS-1));if(first>start)start=first;
+ let start=addDays(today,-(DAYS-1));if(first>start)start=first;if(REPORT_START>start)start=REPORT_START;
  // ค่าแรงหักทุกวัน รวมวันที่ไม่มีบิล
  for(let k=today;k>=start;k=addDays(k,-1))days.set(k,{day:k,revenue:0,cost:0,bills:0,noCost:0});
  for(const s of valid){
@@ -72,7 +73,7 @@ export function DailySummary({signedIn,products,version}){
   {missing>0&&<p className="costwarn">ยอดขาย ฿{money(missing)} ยังไม่มีต้นทุน กำไรจึงสูงเกินจริง ไปกรอกที่แท็บ สินค้า → กรอกต้นทุน</p>}
   <div className="reportcard today"><h2>วันนี้ · {dayName(today.day)}</h2><Breakdown d={today}/><Net value={today.net}/></div>
   <div className="reportcard"><h2>รวมเดือนนี้</h2><Breakdown d={month}/><Net value={month.net}/></div>
-  <h3>ย้อนหลัง (ไม่เกิน {DAYS} วัน)</h3>
+  <h3>ย้อนหลัง (ไม่เกิน {DAYS} วัน)</h3><p className="loginhint">เริ่มนับตั้งแต่ {dayName(REPORT_START)}</p>
   {rows.slice(1).map(d=><details className="reportday" key={d.day}><summary><span>{dayName(d.day)}</span><Net value={d.net}/></summary><Breakdown d={d}/></details>)}
   {rows.length===1&&<p className="loginhint">ยังไม่มีข้อมูลวันก่อนหน้า</p>}
  </div>
