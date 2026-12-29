@@ -40,6 +40,7 @@ export function receiptCanvas(bill){
  rule();
  text(`รวม ${bill.items.length} รายการ ${pieceCount(bill.items)} ชิ้น`,20);
  if(bill.reward?.type==='cash')text('ส่วนลดคืนเงิน',22,{right:`-${money(bill.reward.amount)}`});
+ if(bill.discount>0)text('ส่วนลด',22,{right:`-${money(bill.discount)}`});
  text('ยอดสุทธิ',28,{bold:true,right:money(bill.total)});
  text('รับเงิน',22,{right:money(bill.paid)});
  text('เงินทอน',24,{bold:true,right:money(bill.change)});

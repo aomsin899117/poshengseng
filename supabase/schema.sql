@@ -71,3 +71,6 @@ language sql stable security invoker set search_path = '' as $$
 $$;
 revoke all on function public.product_popularity() from public, anon;
 grant execute on function public.product_popularity() to authenticated;
+
+-- ส่วนลดท้ายบิล
+alter table public.sales add column if not exists discount numeric check (discount >= 0);
