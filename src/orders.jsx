@@ -25,7 +25,7 @@ export function useOrders(active){
  return{orders,error,reload,setStatus,newCount:orders.filter(o=>o.status==='new').length};
 }
 
-function ShareLink(){
+export function ShareLink(){
  const link=location.origin+'/order',[qr,setQr]=useState(''),[copied,setCopied]=useState(false);
  const show=async e=>{if(!e.currentTarget.open||qr)return;const QR=(await import('qrcode')).default;setQr(await QR.toDataURL(link,{width:600,margin:2}))};
  return <details className="sharelink" onToggle={show}><summary>ลิงก์และ QR ให้ลูกค้าสั่งของ</summary><p>{link}</p><button className="secondary" onClick={async()=>{try{await navigator.clipboard.writeText(link);setCopied(true)}catch{}}}>{copied?'คัดลอกแล้ว':'คัดลอกลิงก์'}</button>{qr&&<img src={qr} alt="QR หน้าสั่งของ"/>}</details>
