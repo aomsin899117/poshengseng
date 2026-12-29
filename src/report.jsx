@@ -20,6 +20,15 @@ const dayName=key=>new Date(key+'T12:00:00+07:00').toLocaleDateString('th-TH',{w
 const addMissing=(list,item)=>{const found=list.find(m=>m.id===item.id);if(found){found.qty+=item.qty;found.amount+=item.amount}else list.push({...item})};
 const mergeMissing=rows=>{const list=[];for(const d of rows)for(const m of d.missing)addMissing(list,m);return list.sort((a,b)=>b.amount-a.amount)};
 
+// กำไรของบิลเดียว: ยอดบิล − ต้นทุน − ค่าน้ำมัน (ค่าแรงคิดเป็นรายวัน ไม่แบ่งลงบิล)
+export function billProfit(sale,products){
+ const byId=new Map(products.map(p=>[p.id,p]));let cost=0;const missing=[];
+ for(const x of sale.items||[]){const c=hasCost(x.cost)?x.cost:byId.get(x.id)?.cost;if(hasCost(c))cost+=Number(c)*x.qty;else missing.push(x.name)}
+ const fuel=cost*FUEL_RATE;
+ return{cost,fuel,missing,profit:(Number(sale.total)||0)-cost-fuel};
+}
+export const profitText=n=>`${n<0?'ขาดทุน −':'กำไร '}฿${money(Math.abs(n))}`;
+
 export function summarize(sales,products,today=dayKey(Date.now()),firstDay=''){
  const byId=new Map(products.map(p=>[p.id,p])),days=new Map();
  const valid=sales.filter(s=>!s.voidedAt);
