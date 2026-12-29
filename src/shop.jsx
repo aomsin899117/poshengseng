@@ -34,7 +34,7 @@ function Shop(){
  const total=lines.reduce((s,x)=>s+x.price*x.qty,0);
  const set=(id,q)=>setCart(c=>{const n={...c};if(q>0)n[id]=Math.min(99,q);else delete n[id];return n});
  const stepper=p=>cart[p.id]?<div className="step"><button aria-label={`ลด ${p.name}`} onClick={()=>set(p.id,cart[p.id]-1)}>−</button><b>{cart[p.id]}</b><button aria-label={`เพิ่ม ${p.name}`} onClick={()=>set(p.id,cart[p.id]+1)}>+</button></div>:<button className="add" onClick={()=>set(p.id,1)}>+ ใส่</button>;
- const card=p=><div className="product" key={p.id}><div className="pic" aria-hidden="true">{icon(p.category)}</div><div className="price"><b>฿{money(p.price)}</b><small>/ {p.unit}</small></div><p>{p.name}</p>{stepper(p)}</div>;
+ const card=p=><div className="product" key={p.id}><div className="pic" aria-hidden="true">{p.image_url?<img src={p.image_url} alt="" loading="lazy" onError={e=>e.currentTarget.replaceWith(icon(p.category))}/>:icon(p.category)}</div><div className="price"><b>฿{money(p.price)}</b><small>/ {p.unit}</small></div><p>{p.name}</p>{stepper(p)}</div>;
  const count=lines.reduce((n,x)=>n+x.qty,0),home=cat==='ทั้งหมด'&&!query.trim(),pick=c=>{setCat(c);window.scrollTo({top:0})},openCart=()=>{setError('');setOpen(true)};
  const send=async e=>{
   e.preventDefault();if(busy)return;setError('');

@@ -74,3 +74,9 @@ grant execute on function public.product_popularity() to authenticated;
 
 -- ส่วนลดท้ายบิล
 alter table public.sales add column if not exists discount numeric check (discount >= 0);
+
+-- รูปสินค้า
+alter table public.products add column if not exists image_url text;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('product-images','product-images',true,1048576,array['image/jpeg','image/png','image/webp']) on conflict (id) do nothing;
+create policy "staff upload product images" on storage.objects for insert to authenticated with check (bucket_id='product-images' and (select private.is_staff()));

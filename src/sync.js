@@ -14,9 +14,9 @@ export async function syncNow(){
   if(pullError) throw pullError;
   if((remoteBefore||[]).length===0){
    const local=await db.products.toArray();
-   if(local.length) await supabase.from('products').upsert(local.map(p=>({id:p.id,code:p.code,name:p.name,category:p.category,unit:p.unit,price:p.price,promo_min:p.promoMin,promo_price:p.promoPrice,note:p.note,data_status:p.dataStatus,active:p.active,updated_at:p.updatedAt,...(p.barcode!==undefined?{barcode:p.barcode}:{}),...(p.cost!==undefined?{cost:p.cost}:{}),...(p.packSize!==undefined?{pack_size:p.packSize}:{})})),{onConflict:'id'}).throwOnError();
+   if(local.length) await supabase.from('products').upsert(local.map(p=>({id:p.id,code:p.code,name:p.name,category:p.category,unit:p.unit,price:p.price,promo_min:p.promoMin,promo_price:p.promoPrice,note:p.note,data_status:p.dataStatus,active:p.active,updated_at:p.updatedAt,...(p.barcode!==undefined?{barcode:p.barcode}:{}),...(p.cost!==undefined?{cost:p.cost}:{}),...(p.packSize!==undefined?{pack_size:p.packSize}:{}),...(p.image!==undefined?{image_url:p.image||null}:{})})),{onConflict:'id'}).throwOnError();
   } else {
-   for(const p of remoteBefore) await db.products.put({id:p.id,code:p.code,name:p.name,category:p.category,unit:p.unit,price:p.price,promoMin:p.promo_min,promoPrice:p.promo_price,note:p.note,dataStatus:p.data_status,active:p.active,updatedAt:p.updated_at,barcode:p.barcode||'',cost:p.cost==null?null:Number(p.cost),packSize:p.pack_size==null?null:Number(p.pack_size)});
+   for(const p of remoteBefore) await db.products.put({id:p.id,code:p.code,name:p.name,category:p.category,unit:p.unit,price:p.price,promoMin:p.promo_min,promoPrice:p.promo_price,note:p.note,dataStatus:p.data_status,active:p.active,updatedAt:p.updated_at,barcode:p.barcode||'',cost:p.cost==null?null:Number(p.cost),packSize:p.pack_size==null?null:Number(p.pack_size),image:p.image_url||''});
   }
   const queue=await db.outbox.orderBy('createdAt').toArray();
   let failed=0,pushed=0;
@@ -32,7 +32,7 @@ export async function syncNow(){
      // ถ้าเครื่องอื่นแก้สินค้านี้ใหม่กว่า ให้ใช้ของใหม่กว่า (ไม่เขียนทับ)
      const {data:cur}=await supabase.from('products').select('updated_at').eq('id',p.id).maybeSingle();
      if(!cur||!cur.updated_at||new Date(p.updatedAt)>=new Date(cur.updated_at)){
-      await supabase.from('products').upsert({id:p.id,code:p.code,name:p.name,category:p.category,unit:p.unit,price:p.price,promo_min:p.promoMin,promo_price:p.promoPrice,note:p.note,data_status:p.dataStatus,active:p.active,updated_at:p.updatedAt,...(p.barcode!==undefined?{barcode:p.barcode}:{}),...(p.cost!==undefined?{cost:p.cost}:{}),...(p.packSize!==undefined?{pack_size:p.packSize}:{})},{onConflict:'id'}).throwOnError();
+      await supabase.from('products').upsert({id:p.id,code:p.code,name:p.name,category:p.category,unit:p.unit,price:p.price,promo_min:p.promoMin,promo_price:p.promoPrice,note:p.note,data_status:p.dataStatus,active:p.active,updated_at:p.updatedAt,...(p.barcode!==undefined?{barcode:p.barcode}:{}),...(p.cost!==undefined?{cost:p.cost}:{}),...(p.packSize!==undefined?{pack_size:p.packSize}:{}),...(p.image!==undefined?{image_url:p.image||null}:{})},{onConflict:'id'}).throwOnError();
      }
     }
     if(item.kind==='customer'){
@@ -47,7 +47,7 @@ export async function syncNow(){
    }catch(err){failed++;console.error('push failed',item.kind,err);reportError(err,'sync-push-'+item.kind);}
   }
   const {data,error}=await supabase.from('products').select('*').order('code'); if(error) throw error;
-  for(const p of data||[]) await db.products.put({id:p.id,code:p.code,name:p.name,category:p.category,unit:p.unit,price:p.price,promoMin:p.promo_min,promoPrice:p.promo_price,note:p.note,dataStatus:p.data_status,active:p.active,updatedAt:p.updated_at,barcode:p.barcode||'',cost:p.cost==null?null:Number(p.cost),packSize:p.pack_size==null?null:Number(p.pack_size)});
+  for(const p of data||[]) await db.products.put({id:p.id,code:p.code,name:p.name,category:p.category,unit:p.unit,price:p.price,promoMin:p.promo_min,promoPrice:p.promo_price,note:p.note,dataStatus:p.data_status,active:p.active,updatedAt:p.updated_at,barcode:p.barcode||'',cost:p.cost==null?null:Number(p.cost),packSize:p.pack_size==null?null:Number(p.pack_size),image:p.image_url||''});
   // ลบสินค้าในเครื่องที่ถูกลบจากฐานข้อมูลกลางแล้ว (ข้ามรายการที่ยังรอส่งขึ้น)
   if(data?.length&&data.length<1000){
    const keep=new Set(data.map(p=>p.id));

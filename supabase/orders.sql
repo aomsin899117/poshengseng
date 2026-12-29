@@ -25,9 +25,9 @@ create policy "staff update orders" on public.orders for update to authenticated
 
 -- สินค้าที่ลูกค้าเห็น: มีชื่อและราคา ไม่รวมยาสูบ (กฎหมายห้ามขายออนไลน์)
 create or replace function public.shop_catalog()
-returns table (id text, name text, category text, unit text, price numeric)
+returns table (id text, name text, category text, unit text, price numeric, image_url text)
 language sql stable security definer set search_path = '' as $$
-  select p.id::text, p.name, p.category, p.unit, p.price::numeric from public.products p
+  select p.id::text, p.name, p.category, p.unit, p.price::numeric, p.image_url from public.products p
   where p.active and coalesce(btrim(p.name),'') <> '' and p.price > 0
     and coalesce(p.category,'') <> 'บุหรี่' and p.name !~* '(บุหรี่|ยาเส้น|ยาสูบ)'
   order by p.code
