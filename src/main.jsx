@@ -1,3 +1,4 @@
+import'./errors';
 import{byGroup,byCode}from'./sort';
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import{createRoot}from'react-dom/client';

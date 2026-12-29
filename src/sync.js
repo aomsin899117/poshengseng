@@ -1,3 +1,4 @@
+import{reportError}from'./errors';
 import { createClient } from '@supabase/supabase-js';
 import { db } from './db';
 const url=import.meta.env.VITE_SUPABASE_URL, key=import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -43,7 +44,7 @@ export async function syncNow(){
      }
     }
     await db.outbox.delete(item.id);pushed++;
-   }catch(err){failed++;console.error('push failed',item.kind,err);}
+   }catch(err){failed++;console.error('push failed',item.kind,err);reportError(err,'sync-push-'+item.kind);}
   }
   const {data,error}=await supabase.from('products').select('*').order('code'); if(error) throw error;
   for(const p of data||[]) await db.products.put({id:p.id,code:p.code,name:p.name,category:p.category,unit:p.unit,price:p.price,promoMin:p.promo_min,promoPrice:p.promo_price,note:p.note,dataStatus:p.data_status,active:p.active,updatedAt:p.updated_at,barcode:p.barcode||'',cost:p.cost==null?null:Number(p.cost),packSize:p.pack_size==null?null:Number(p.pack_size)});
@@ -67,6 +68,6 @@ export async function syncNow(){
   const unsent=new Set((await db.outbox.toArray()).filter(i=>i.kind==='sale').map(i=>i.recordId));
   for(const s of [...(cloudSales||[]),...memberSales]) if(!unsent.has(s.id)) await db.sales.put({id:s.id,createdAt:s.created_at,items:s.items,total:Number(s.total),paid:Number(s.paid),change:Number(s.change_amount),customerId:s.customer_id,customerName:s.customer_name,reward:s.reward,discount:Number(s.discount)||null,voidedAt:s.voided_at,voidReason:s.void_reason,voidedBy:s.voided_by,synced:true});
   return {ok:true,count:pushed,failed};
- }catch(e){console.error('sync failed',e);return {ok:false,reason:e.message};}
+ }catch(e){console.error('sync failed',e);reportError(e,'sync');return {ok:false,reason:e.message};}
 }
 export async function queueRecord(kind,payload){await db.outbox.add({kind,recordId:payload.id,payload,createdAt:new Date().toISOString()});}

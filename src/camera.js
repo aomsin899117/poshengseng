@@ -1,3 +1,4 @@
+import{reportError}from'./errors';
 // เปิดกล้องสำหรับตัวสแกน: เลือกเลนส์หลัง 1x และให้สลับเลนส์ได้ (จำไว้ต่อเครื่อง)
 import{useEffect,useRef,useState}from'react';
 
@@ -44,7 +45,7 @@ export function useCamera({options,config,onText,onError,ready}){
    // เครื่องที่สั่งซูมได้ ให้เริ่มที่ 1x
    try{const z=scanner.getRunningTrackCapabilities().zoom;if(z)await scanner.applyVideoConstraints({advanced:[{zoom:Math.min(z.max,Math.max(z.min,1))}]})}catch{}
    setLenses(back);setMessage(latest.current.ready);
-  })().catch(e=>{console.error('camera',e);if(!closed)setMessage(latest.current.onError(e))});
+  })().catch(e=>{console.error('camera',e);reportError(e,'camera');if(!closed)setMessage(latest.current.onError(e))});
   return()=>{closed=true;released=started.then(stop).then(()=>new Promise(r=>setTimeout(r,300)))};
  },[pick]);
  const switchLens=()=>{const i=lenses.findIndex(c=>c.id===current.current),next=lenses[(i+1)%lenses.length].id;save(next);setMessage('กำลังสลับเลนส์…');setPick(next)};

@@ -1,3 +1,4 @@
+import'./errors';
 // หน้าสั่งของล่วงหน้าสำหรับลูกค้า (ไม่ต้องเข้าสู่ระบบ, เข้าถึงฐานข้อมูลผ่านฟังก์ชันที่เปิดไว้เท่านั้น)
 import React,{useEffect,useMemo,useState} from 'react';
 import{createRoot}from'react-dom/client';

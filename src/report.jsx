@@ -1,3 +1,4 @@
+import{reportError}from'./errors';
 // สรุปกำไรรายวัน และหน้ากรอกต้นทุนหลายรายการ
 import React,{useEffect,useMemo,useState} from 'react';
 import{X,Search}from'lucide-react';
@@ -60,7 +61,7 @@ async function loadSales(signedIn){
    const{data}=await supabase.from('sales').select('created_at').order('created_at').limit(1);
    if(data?.[0])firstDay=dayKey(data[0].created_at);
    cloud=true;
-  }catch(e){console.error('report',e)}
+  }catch(e){console.error('report',e);reportError(e,'daily-report')}
  }
  for(const s of local)if(!all.has(s.id)||s.synced===false)all.set(s.id,s);
  const oldest=local.map(s=>s.createdAt).sort()[0];
