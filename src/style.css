@@ -75,4 +75,4 @@ footer{display:none}
 
 .billprofit{display:block;font-size:12px;font-weight:600;text-align:right;white-space:nowrap}.profitbox{margin-top:10px;border-top:1px dashed #d9d0bb;padding-top:8px}
 
-.discounts{display:grid;grid-template-columns:auto repeat(3,1fr);align-items:center;gap:8px;margin:8px 0;font-size:14px}.discounts button{border:1px solid #d9d0bb;background:#fff;color:inherit;border-radius:12px;padding:10px 4px;font:inherit;font-weight:700}.discounts button.on{background:#b43e35;border-color:#b43e35;color:#fff}.discounts button:disabled{opacity:.4}
+.discounts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}.discounts>button{border:1px solid #d9d0bb;background:#fff;color:#b43e35;border-radius:12px;padding:10px 4px;font:inherit;font-weight:700}.discounts>button:active{background:#b43e35;color:#fff}.discounts>button:disabled{opacity:.4}.dischead{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;font-size:14px}.dischead b{color:#b43e35}.dischead .clear{border:0;background:none;color:#b43e35;text-decoration:underline;font:inherit;padding:2px}
