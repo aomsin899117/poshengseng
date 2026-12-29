@@ -70,3 +70,5 @@ footer{display:none}
 .hottag{font-style:normal;font-weight:700;font-size:10px;color:#8a5a00;background:#ffe3a3;border-radius:6px;padding:1px 6px;margin-left:6px}
 
 .missinglist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.missinglist button{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;background:#fff;border:1px solid #ecd9a4;border-radius:10px;padding:8px 10px;color:inherit;font:inherit;opacity:1}.missinglist small{display:block;font-size:12px;color:#6d6656}.missinglist em{font-style:normal;font-weight:700;color:#14563f;white-space:nowrap}
+
+.sortbar{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13px}.sortbar button{border:1px solid #d9d0bb;background:#fff;color:inherit;border-radius:999px;padding:7px 14px;font:inherit}.sortbar button.on{background:#14563f;border-color:#14563f;color:#fff}
