@@ -14,6 +14,10 @@ const STATUS={new:'รอร้านยืนยัน',confirmed:'ร้าน
 const day=offset=>{const d=new Date();d.setDate(d.getDate()+offset);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const when=t=>new Date(t).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 
+const ICONS={'ข้าวสาร':'🍚','แป้ง':'🌾','น้ำตาล':'🍬','กะทิ':'🥥','น้ำมัน':'🛢️','ถั่ว':'🥜','เมล็ดผัก':'🌱','อาหารสัตว์':'🐔','เคมีภัณฑ์':'🧪','ยากันแมลง':'🦟','ผ้า':'🧵','เครื่องแต่งกาย':'👕','อุปกรณ์จับสัตว์':'🎣','เบ็ดเตล็ด':'🧰','อื่นๆ':'🧺','ทั้งหมด':'🏪'};
+const icon=c=>ICONS[c]||'🛍️';
+const ROW=10; // จำนวนสินค้าต่อแถวในหน้าแรก
+
 function Shop(){
  const[items,setItems]=useState(null),[failed,setFailed]=useState(''),[query,setQuery]=useState(''),[cat,setCat]=useState('ทั้งหมด'),[cart,setCart]=useState(()=>load('hsCart',{})),[open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[tokens,setTokens]=useState(()=>load('hsOrders',[])),[orders,setOrders]=useState([]),[done,setDone]=useState(null),[who,setWho]=useState(()=>load('hsWho',{name:'',phone:''}));
  const catalog=async()=>{if(!api){setFailed('ระบบยังไม่พร้อมใช้งาน');return}const{data,error}=await api.rpc('shop_catalog');if(error){setFailed('โหลดสินค้าไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่');return}setFailed('');setItems(data)};
@@ -30,6 +34,8 @@ function Shop(){
  const total=lines.reduce((s,x)=>s+x.price*x.qty,0);
  const set=(id,q)=>setCart(c=>{const n={...c};if(q>0)n[id]=Math.min(99,q);else delete n[id];return n});
  const stepper=p=>cart[p.id]?<div className="step"><button aria-label={`ลด ${p.name}`} onClick={()=>set(p.id,cart[p.id]-1)}>−</button><b>{cart[p.id]}</b><button aria-label={`เพิ่ม ${p.name}`} onClick={()=>set(p.id,cart[p.id]+1)}>+</button></div>:<button className="add" onClick={()=>set(p.id,1)}>+ ใส่</button>;
+ const card=p=><div className="product" key={p.id}><div className="pic" aria-hidden="true">{icon(p.category)}</div><div className="price"><b>฿{money(p.price)}</b><small>/ {p.unit}</small></div><p>{p.name}</p>{stepper(p)}</div>;
+ const count=lines.reduce((n,x)=>n+x.qty,0),home=cat==='ทั้งหมด'&&!query.trim(),pick=c=>{setCat(c);window.scrollTo({top:0})},openCart=()=>{setError('');setOpen(true)};
  const send=async e=>{
   e.preventDefault();if(busy)return;setError('');
   const f=new FormData(e.currentTarget),name=f.get('name').trim(),phone=f.get('phone').trim(),at=new Date(`${f.get('day')}T${f.get('time')}`);
@@ -42,13 +48,16 @@ function Shop(){
  };
  const active=orders.filter(o=>!['done','rejected'].includes(o.status)||Date.now()-new Date(o.pickup_at)<2*86400000);
  return <div className="shop">
-  <header><h1>ร้านเฮงเส็ง</h1><p>สั่งของล่วงหน้า มารับและจ่ายเงินที่ร้าน</p><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ค้นหาสินค้า" aria-label="ค้นหาสินค้า"/></header>
+  <header><div className="top"><div><h1>ร้านเฮงเส็ง</h1><p>สั่งออนไลน์ รับที่ร้าน</p></div><button className="cartbtn" aria-label="ตะกร้าสินค้า" disabled={!lines.length} onClick={openCart}><span>🛒{count>0&&<i>{count}</i>}</span><small>฿{money(total)}</small></button></div><div className="searchbox"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ค้นหาสินค้าในร้าน" aria-label="ค้นหาสินค้า"/><span aria-hidden="true">🔍</span></div></header>
   {done&&<div className="card ok"><b>ส่งออเดอร์ #{done.no} แล้ว</b><p>รอร้านยืนยันก่อนมารับ ดูสถานะได้ที่หน้านี้</p><button onClick={()=>setDone(null)}>ปิด</button></div>}
   {active.length>0&&<section className="mine"><h2>ออเดอร์ของฉัน</h2>{active.map(o=><details key={o.token} className={`card ${o.status}`}><summary><b>#{o.order_no} · {STATUS[o.status]}</b><small>มารับ {when(o.pickup_at)} · ฿{money(o.total)}</small>{o.reason&&<small>เหตุผล: {o.reason}</small>}</summary>{o.items.map(x=><div className="line" key={x.id}><span>{x.name} × {x.qty} {x.unit}</span><span>฿{money(x.price*x.qty)}</span></div>)}</details>)}</section>}
   {failed?<div className="card"><p>{failed}</p><button onClick={catalog}>ลองใหม่</button></div>:!items?<p className="hint">กำลังโหลดสินค้า…</p>:<>
-   <nav>{cats.map(c=><button key={c} className={c===cat?'on':''} onClick={()=>setCat(c)}>{c}</button>)}</nav>
-   <div className="list">{shown.map(p=><div className="item" key={p.id}><div><b>{p.name}</b><small>฿{money(p.price)} / {p.unit}</small></div>{stepper(p)}</div>)}{!shown.length&&<p className="hint">ไม่พบสินค้า</p>}</div></>}
-  {lines.length>0&&!open&&<button className="bar" onClick={()=>{setError('');setOpen(true)}}><span>ตะกร้า {lines.length} รายการ</span><b>฿{money(total)} ›</b></button>}
+   <nav>{cats.map(c=><button key={c} className={c===cat?'on':''} aria-pressed={c===cat} onClick={()=>pick(c)}><span aria-hidden="true">{icon(c)}</span>{c}</button>)}</nav>
+   {home?<>
+    <div className="hero"><h2>สั่งล่วงหน้า ไม่ต้องรอคิว</h2><p>เลือกของ → ส่งออเดอร์ → มารับและจ่ายที่ร้าน</p></div>
+    {cats.slice(1).map(c=>{const all=items.filter(p=>p.category===c);return <section key={c}><div className="rowhead"><h2>{c}</h2><button onClick={()=>pick(c)}>ดูทั้งหมด ({all.length})</button></div><div className="row">{all.slice(0,ROW).map(card)}</div></section>})}
+   </>:<section><div className="rowhead"><h2>{query.trim()?'ผลการค้นหา':cat}</h2><small>{shown.length} รายการ</small></div><div className="grid">{shown.map(card)}</div>{!shown.length&&<p className="hint">ไม่พบสินค้า</p>}</section>}</>}
+  {lines.length>0&&!open&&<button className="bar" onClick={openCart}><span>ตะกร้า {lines.length} รายการ</span><b>฿{money(total)} ›</b></button>}
   {open&&<div className="sheet"><form onSubmit={send}>
    <div className="head"><button type="button" onClick={()=>setOpen(false)}>‹ เลือกต่อ</button><h2>ยืนยันออเดอร์</h2></div>
    {lines.map(x=><div className="item" key={x.id}><div><b>{x.name}</b><small>฿{money(x.price)} / {x.unit}</small></div>{stepper(x)}</div>)}
