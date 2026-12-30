@@ -2,8 +2,9 @@
 import React,{useState} from 'react';
 import{X}from'lucide-react';
 
-// ร้านชั่งขายเฉพาะข้าว
-export const byWeight=p=>p.category==='ข้าวสาร'&&/^กก/.test((p.unit||'').trim());
+// ซื้อเป็นเงินได้: ข้าวสารขายเป็นกก. และสินค้าชั่งอื่นที่เจ้าของร้านระบุ (P161 = สารส้ม)
+const ALSO_BY_WEIGHT=new Set(['P161']);
+export const byWeight=p=>(p.category==='ข้าวสาร'||ALSO_BY_WEIGHT.has(p.id))&&/^กก/.test((p.unit||'').trim());
 export const lineAmount=x=>Math.round(x.price*x.qty*100)/100;
 export const sumAmount=items=>Math.round(items.reduce((s,x)=>s+lineAmount(x),0)*100)/100;
 export const qtyText=q=>String(Number(Number(q).toFixed(2)));
