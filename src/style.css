@@ -93,3 +93,5 @@ footer{display:none}
 .cartitem,.payline{flex-wrap:wrap}.cartitem>.qtyslider,.payline>.qtyslider{flex-basis:100%}
 .promotag{font-style:normal;font-size:11px;font-weight:700;color:#d9481f}
 .n5{background:#fff;border-color:#cfc8ba;color:#4a544e}.n10{background:#fff4d6;border-color:#e0bf66;color:#8a6410}
+
+.prodpic{position:relative;display:block;width:100%;aspect-ratio:1;background:#fff;border-radius:10px;overflow:hidden;flex:none}.prodpic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
