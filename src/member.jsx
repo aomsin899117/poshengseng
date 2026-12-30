@@ -32,6 +32,7 @@ export function MemberCard({customer,onClose}){
 }
 export const cameraError=(e,fallback='ให้ค้นหาชื่อลูกค้าแทน')=>{const t=String(e?.name||'')+' '+String(e?.message||e);
  if(!window.isSecureContext)return 'ต้องเปิดเว็บผ่าน https จึงจะใช้กล้องได้';
+ if(/NotAllowed|Permission/i.test(t)&&(/iPad|iPhone/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)))return 'iPad ยังไม่อนุญาตให้ใช้กล้อง: เปิดแอป การตั้งค่า > แอป > Safari > กล้อง > เลือก อนุญาต แล้วปิดแอปนี้และเปิดใหม่';
  if(/NotAllowed|Permission/i.test(t))return 'ยังไม่ได้อนุญาตให้ใช้กล้อง ให้อนุญาตในการตั้งค่าเบราว์เซอร์ แล้วลองใหม่';
  if(/NotFound|Overconstrained/i.test(t))return 'ไม่พบกล้องในเครื่องนี้';
  if(/NotReadable|in use/i.test(t))return 'กล้องถูกใช้อยู่โดยแอปอื่น ปิดแอปนั้นแล้วลองใหม่';
