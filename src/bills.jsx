@@ -4,7 +4,7 @@ import{Receipt}from'lucide-react';
 import{db}from'./db';
 import{supabase}from'./sync';
 import{reportError}from'./errors';
-import{billProfit,profitText,REPORT_START}from'./report';
+import{billProfit,profitText,REPORT_START,WAGE_PER_DAY}from'./report';
 import{pieceCount}from'./amount';
 
 const money=n=>Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -33,6 +33,13 @@ async function loadBills(signedIn){
  return{list:[...all.values()].sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)),cloud};
 }
 
+// จำนวนวันที่ต้องจ่ายค่าแรงในเดือน: ทุกวันตั้งแต่วันเริ่มขายจริงถึงวันนี้ รวมวันที่ไม่มีบิล (ตรงกับหน้าสรุป)
+export function wageDays(month,today=dayKey(Date.now())){
+ const first=month+'-01',[y,m]=month.split('-').map(Number),last=new Date(Date.UTC(y,m,0)).toISOString().slice(0,10);
+ const from=first>REPORT_START?first:REPORT_START,to=last<today?last:today;
+ return to<from?0:Math.round((Date.parse(to)-Date.parse(from))/86400000)+1;
+}
+
 // ยอดรวมของกลุ่มบิล ไม่นับบิลที่ยกเลิก
 const totals=rows=>rows.reduce((t,r)=>r.sale.voidedAt?t:{bills:t.bills+1,revenue:t.revenue+(Number(r.sale.total)||0),profit:t.profit+r.b.profit,missing:t.missing||r.b.missing.length>0},{bills:0,revenue:0,profit:0,missing:false});
 
@@ -45,9 +52,11 @@ function group(list,products){
   days.get(day).push({sale,b:billProfit(sale,products)});
  }
  return[...months].map(([key,days])=>{
-  const rows=[...days].map(([day,bills])=>({day,list:bills,trial:day<REPORT_START,...totals(bills)}));
+  // รายวัน: กำไรหลังหักค่าแรง (วันทดลองไม่หัก)
+  const rows=[...days].map(([day,bills])=>{const trial=day<REPORT_START,t=totals(bills);return{day,list:bills,trial,...t,profit:trial?t.profit:t.profit-WAGE_PER_DAY}});
   const real=rows.filter(d=>!d.trial),trial=!real.length;
-  return{key,days:rows,trial,hasTrial:!trial&&real.length<rows.length,...totals((trial?rows:real).flatMap(d=>d.list))};
+  const t=totals((trial?rows:real).flatMap(d=>d.list)),worked=trial?0:wageDays(key);
+  return{key,days:rows,trial,hasTrial:!trial&&real.length<rows.length,worked,...t,profit:t.profit-worked*WAGE_PER_DAY};
  });
 }
 
@@ -65,10 +74,10 @@ export function BillsView({signedIn,products,version,onOpen}){
  return <div className="bills">
   <div className="billmode"><button className={mode==='day'?'on':''} onClick={()=>setMode('day')}>รายวัน</button><button className={mode==='month'?'on':''} onClick={()=>setMode('month')}>รายเดือน</button></div>
   {!data.cloud&&<p className="costwarn">แสดงเฉพาะบิลในเครื่องนี้ เข้าสู่ระบบและต่อเน็ตเพื่อดูทุกเครื่อง</p>}
-  <p className="loginhint">กำไรยังไม่หักค่าแรง · * มีสินค้ายังไม่มีต้นทุน · ไม่นับบิลที่ยกเลิก</p>
+  <p className="loginhint">กำไรรายวัน/รายเดือน หักต้นทุน ค่าใช้จ่ายแฝง 3% ของต้นทุน และค่าแรงวันละ ฿{money(WAGE_PER_DAY)} แล้ว · กำไรรายบิลไม่หักค่าแรง · * มีสินค้ายังไม่มีต้นทุน · ไม่นับบิลที่ยกเลิก</p>
   {mode==='month'?months.map(m=><section className="monthcard" key={m.key}>
     <div className="monthhead"><Head title={monthName(m.key)} g={m} tag={m.trial?'ทดลอง':''}/></div>
-    {m.hasTrial&&<p className="loginhint">ยอดเดือนไม่รวมวันทดลอง</p>}
+    {!m.trial&&<p className="loginhint">หักค่าแรง {m.worked} วัน (฿{money(m.worked*WAGE_PER_DAY)}) รวมวันที่ไม่มีบิล{m.hasTrial?' · ยอดเดือนไม่รวมวันทดลอง':''}</p>}
     {m.days.map(d=><button type="button" className="grouprow" key={d.day} onClick={()=>showDay(d.day)}><Head title={dayName(d.day)} g={d} tag={d.trial?'ทดลอง':''}/><em>›</em></button>)}
    </section>)
   :months.map(m=><section key={m.key}>
