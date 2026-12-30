@@ -4,15 +4,15 @@ import{Camera,Trash2}from'lucide-react';
 import{supabase}from'./sync';
 import{reportError}from'./errors';
 
-const SIZE=600; // ด้านยาวสุด (พิกเซล)
+const SIZE=1200; // ด้านยาวสุด (พิกเซล)
 async function shrink(file){
  const url=URL.createObjectURL(file);
  try{
   const img=new Image();img.src=url;await img.decode();
   const k=Math.min(1,SIZE/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
   c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
-  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
-  return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('ย่อรูปไม่สำเร็จ')),'image/jpeg',0.8));
+  const g=c.getContext('2d');g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+  return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('ย่อรูปไม่สำเร็จ')),'image/jpeg',0.85));
  }finally{URL.revokeObjectURL(url)}
 }
 

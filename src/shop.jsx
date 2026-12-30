@@ -19,7 +19,7 @@ const icon=c=>ICONS[c]||'🛍️';
 const ROW=10; // จำนวนสินค้าต่อแถวในหน้าแรก
 
 function Shop(){
- const[items,setItems]=useState(null),[failed,setFailed]=useState(''),[query,setQuery]=useState(''),[cat,setCat]=useState('ทั้งหมด'),[cart,setCart]=useState(()=>load('hsCart',{})),[open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[tokens,setTokens]=useState(()=>load('hsOrders',[])),[orders,setOrders]=useState([]),[done,setDone]=useState(null),[who,setWho]=useState(()=>load('hsWho',{name:'',phone:''}));
+ const[items,setItems]=useState(null),[failed,setFailed]=useState(''),[query,setQuery]=useState(''),[cat,setCat]=useState('ทั้งหมด'),[cart,setCart]=useState(()=>load('hsCart',{})),[open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[tokens,setTokens]=useState(()=>load('hsOrders',[])),[orders,setOrders]=useState([]),[done,setDone]=useState(null),[who,setWho]=useState(()=>load('hsWho',{name:'',phone:''})),[zoom,setZoom]=useState(null),[broken,setBroken]=useState({});
  const catalog=async()=>{if(!api){setFailed('ระบบยังไม่พร้อมใช้งาน');return}const{data,error}=await api.rpc('shop_catalog');if(error){setFailed('โหลดสินค้าไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่');return}setFailed('');setItems(data)};
  useEffect(()=>{catalog()},[]);
  useEffect(()=>keep('hsCart',cart),[cart]);
@@ -34,7 +34,7 @@ function Shop(){
  const total=lines.reduce((s,x)=>s+x.price*x.qty,0);
  const set=(id,q)=>setCart(c=>{const n={...c};if(q>0)n[id]=Math.min(99,q);else delete n[id];return n});
  const stepper=p=>cart[p.id]?<div className="step"><button aria-label={`ลด ${p.name}`} onClick={()=>set(p.id,cart[p.id]-1)}>−</button><b>{cart[p.id]}</b><button aria-label={`เพิ่ม ${p.name}`} onClick={()=>set(p.id,cart[p.id]+1)}>+</button></div>:<button className="add" onClick={()=>set(p.id,1)}>+ ใส่</button>;
- const card=p=><div className="product" key={p.id}><div className="pic" aria-hidden="true">{p.image_url?<img src={p.image_url} alt="" loading="lazy" onError={e=>e.currentTarget.replaceWith(icon(p.category))}/>:icon(p.category)}</div><div className="price"><b>฿{money(p.price)}</b><small>/ {p.unit}</small></div><p>{p.name}</p>{stepper(p)}</div>;
+ const card=p=><div className="product" key={p.id}>{p.image_url&&!broken[p.id]?<button type="button" className="pic photo" aria-label={`ดูรูป ${p.name}`} onClick={()=>setZoom(p)}><img src={p.image_url} alt={p.name} loading="lazy" onError={()=>setBroken(b=>({...b,[p.id]:true}))}/></button>:<div className="pic" aria-hidden="true">{icon(p.category)}</div>}<div className="price"><b>฿{money(p.price)}</b><small>/ {p.unit}</small></div><p>{p.name}</p>{stepper(p)}</div>;
  const count=lines.reduce((n,x)=>n+x.qty,0),home=cat==='ทั้งหมด'&&!query.trim(),pick=c=>{setCat(c);window.scrollTo({top:0})},openCart=()=>{setError('');setOpen(true)};
  const send=async e=>{
   e.preventDefault();if(busy)return;setError('');
@@ -58,6 +58,7 @@ function Shop(){
     {cats.slice(1).map(c=>{const all=items.filter(p=>p.category===c);return <section key={c}><div className="rowhead"><h2>{c}</h2><button onClick={()=>pick(c)}>ดูทั้งหมด ({all.length})</button></div><div className="row">{all.slice(0,ROW).map(card)}</div></section>})}
    </>:<section><div className="rowhead"><h2>{query.trim()?'ผลการค้นหา':cat}</h2><small>{shown.length} รายการ</small></div><div className="grid">{shown.map(card)}</div>{!shown.length&&<p className="hint">ไม่พบสินค้า</p>}</section>}</>}
   {lines.length>0&&!open&&<button className="bar" onClick={openCart}><span>ตะกร้า {lines.length} รายการ</span><b>฿{money(total)} ›</b></button>}
+  {zoom&&<button type="button" className="zoom" aria-label="ปิดรูป" onClick={()=>setZoom(null)}><img src={zoom.image_url} alt={zoom.name}/><b>{zoom.name}</b><span>฿{money(zoom.price)} / {zoom.unit} · แตะเพื่อปิด</span></button>}
   {open&&<div className="sheet"><form onSubmit={send}>
    <div className="head"><button type="button" onClick={()=>setOpen(false)}>‹ เลือกต่อ</button><h2>ยืนยันออเดอร์</h2></div>
    {lines.map(x=><div className="item" key={x.id}><div><b>{x.name}</b><small>฿{money(x.price)} / {x.unit}</small></div>{stepper(x)}</div>)}
