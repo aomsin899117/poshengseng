@@ -87,3 +87,9 @@ footer{display:none}
 .grouprow{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:0;background:#f2f7f4;font:inherit;color:inherit;text-align:left;cursor:pointer}.grouprow em{font-style:normal;color:#14563f;width:14px;text-align:center}
 .grouptitle,.groupsum{display:flex;flex-direction:column;gap:2px}.grouptitle{flex:1;min-width:0}.groupsum{text-align:right;white-space:nowrap}.grouptitle b{font-size:14px}.grouptitle i{font-style:normal;font-size:10px;margin-left:6px;background:#fff3dc;color:#a66a13;border-radius:8px;padding:2px 6px}.grouptitle small,.groupsum small{font-size:12px}.groupsum b{font-size:15px}
 .monthcard{border:2px solid #14563f;border-radius:14px;margin-bottom:14px;overflow:hidden}.monthhead{display:flex;justify-content:space-between;gap:10px;padding:13px 12px;background:#14563f;color:#fff}.monthhead .grouptitle b{font-size:17px}.monthhead .groupsum b{font-size:19px}.monthhead .groupsum small{color:#fff}.monthcard>.loginhint{padding:0 12px}.monthcard .grouprow{background:#fff;border-top:1px solid #edf0ee}
+
+.cardqty{border:1.5px solid #14563f;border-radius:14px;background:#fff;padding:6px 8px 2px}.cardqty>div{display:flex;align-items:center;justify-content:space-between}.cardqty button{width:44px;height:38px;border-radius:11px;border:1px solid #14563f;background:#fff;color:#14563f;display:grid;place-items:center;cursor:pointer;touch-action:manipulation}.cardqty button:last-child{background:#14563f;color:#fff}.cardqty b{font-size:19px}
+.qtyslider{width:100%;height:34px;margin:0;accent-color:#14563f;touch-action:pan-y;cursor:pointer}
+.cartitem,.payline{flex-wrap:wrap}.cartitem>.qtyslider,.payline>.qtyslider{flex-basis:100%}
+.promotag{font-style:normal;font-size:11px;font-weight:700;color:#d9481f}
+.n5{background:#fff;border-color:#cfc8ba;color:#4a544e}.n10{background:#fff4d6;border-color:#e0bf66;color:#8a6410}
